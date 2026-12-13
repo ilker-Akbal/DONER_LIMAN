@@ -32,7 +32,9 @@ echo "fd3280d10dc75356dded006f6f8813f40a5aebd32d128592b781256d8ffbdff4  $templat
 editor="$WORK/Godot.app/Contents/MacOS/Godot"
 "$editor" --version | tee -a "$OUT/toolchain.txt"
 grep -q '4.7.2.stable.official.ed1daf0bf' "$OUT/toolchain.txt"
-for target in device sim; do
+targets=(device sim)
+if [[ "${SIMULATOR_ONLY:-false}" == true ]]; then targets=(sim); fi
+for target in "${targets[@]}"; do
   src="$WORK/src-$target"
   mkdir "$src"
   git -C "$GITHUB_WORKSPACE" archive "$GITHUB_SHA" project.godot export_presets.cfg main.gd main.gd.uid main.tscn assets core i18n levels ui | tar -xf - -C "$src"

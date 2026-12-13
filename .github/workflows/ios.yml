@@ -6,6 +6,10 @@ on:
         description: Reviewed main branch commit (full SHA)
         required: true
         type: string
+      simulator_only:
+        description: Run simulator tests without distribution or signing
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -25,12 +29,16 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-      - name: Export two Xcode projects
+      - name: Export Xcode projects
         id: projects
+        env:
+          SIMULATOR_ONLY: ${{ inputs.simulator_only }}
         run: bash ci/prepare.sh
       - name: Verify device ARM64 platform and entry point
+        if: "!inputs.simulator_only"
         run: python3 ci/apple_arch.py "$WORK/device" "$OUT"
       - name: Archive and export locally
+        if: "!inputs.simulator_only"
         id: distribution
         run: bash ci/sign.sh
         env:
@@ -38,6 +46,7 @@ jobs:
           P12_PASS: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           PROFILE_B64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
       - name: Verify App Store package
+        if: "!inputs.simulator_only"
         run: python3 ci/audit_ios.py "$OUT/DonerLiman.ipa" "$OUT/ipa.json"
       - name: Run iPhone and iPad scenarios
         if: "!cancelled() && steps.projects.outcome == 'success'"

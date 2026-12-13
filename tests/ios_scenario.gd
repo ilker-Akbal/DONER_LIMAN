@@ -107,15 +107,10 @@ func _shot(tag: String, page: String) -> void:
 	if not _check(Locale.missing.is_empty() and tag.begins_with(Locale.lang+"-"),"language "+tag):
 		return
 	await get_tree().create_timer(.18).timeout
-	# Capture the actual simulator framebuffer without blocking on a new
-	# CoreSimulator process for every shot. Keep simctl as a fallback.
-	await RenderingServer.frame_post_draw
-	var image := get_viewport().get_texture().get_image()
-	var frame := false
-	if image != null and not image.is_empty() and image.get_size()==get_window().size:
-		frame = image.save_png("user://qa-"+tag+".png")==OK
-	_event("shot",tag,{"size":str(size),"safe_area":str(safe),"page":page,"locale":Locale.lang,"frame":frame})
-	var deadline := Time.get_ticks_msec()+180000
+	# A static page may never emit another frame_post_draw in mobile
+	# low-processor mode. Hold this screen while simctl captures it.
+	_event("shot",tag,{"size":str(size),"safe_area":str(safe),"page":page,"locale":Locale.lang})
+	var deadline := Time.get_ticks_msec()+330000
 	while Time.get_ticks_msec()<deadline:
 		if FileAccess.file_exists(ACK) and FileAccess.get_file_as_string(ACK).strip_edges()==tag:
 			return

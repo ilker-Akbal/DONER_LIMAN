@@ -27,26 +27,30 @@ def sim(*args, timeout=60, check=True):
     return proc.stdout.strip()
 
 
-def capture(udid, folder, name, frame=None, previous_hash=None):
+def capture(udid, folder, name, previous):
     png = folder / (name + ".png")
-    data = frame.read_bytes() if frame and frame.is_file() else b""
-    def useful(buf):
-        return (buf.startswith(b"\x89PNG\r\n\x1a\n") and len(buf) > 40000
-                and hashlib.sha256(buf).hexdigest() != previous_hash)
-    if useful(data):
-        png.write_bytes(data)
-        source = "simulator-viewport"
-    else:
-        sim("io", udid, "screenshot", str(png), timeout=150)
-        data = png.read_bytes()
-        source = "simctl"
-    if not useful(data):
-        raise RuntimeError("Empty or duplicate screenshot: " + name)
-    width, height = struct.unpack(">II", data[16:24])
-    if width >= height:
-        raise RuntimeError("Expected portrait: " + name)
-    return {"name": name, "width": width, "height": height, "source": source,
-            "sha256": hashlib.sha256(data).hexdigest()}
+    # Re-opening the port should show the same purchase after a cold launch.
+    same_port = previous and (previous["name"], name) == ("en-repaired", "en-reopened")
+    for attempt in range(2):
+        try:
+            sim("io", udid, "screenshot", str(png), timeout=140)
+            data = png.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) <= 40000:
+                raise RuntimeError("Empty screenshot: " + name)
+            if previous and not same_port and previous["sha256"] == digest:
+                raise RuntimeError("Duplicate screenshot: " + name)
+            width, height = struct.unpack(">II", data[16:24])
+            if width >= height:
+                raise RuntimeError("Expected portrait: " + name)
+            return {"name": name, "width": width, "height": height,
+                    "source": "simctl", "sha256": digest}
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            if attempt:
+                raise
+            print("Retrying screenshot", name, flush=True)
+            png.unlink(missing_ok=True)
+            time.sleep(1)
 
 
 def launch(udid, folder, phase):
@@ -65,7 +69,7 @@ def drive(udid, folder, result):
     foreground = False
     launched = False
     app = launch(udid, folder, phase)
-    deadline = time.monotonic() + 1200
+    deadline = time.monotonic() + 2400
     progress_limit = time.monotonic() + 210
     try:
         # A fresh simulator can finish creating the data container at first launch.
@@ -108,12 +112,11 @@ def drive(udid, folder, result):
                     if name not in SCREENS or name in seen:
                         raise RuntimeError("Unexpected screenshot: " + str(name))
                     previous = result["screenshots"]
-                    frame = events.with_name("qa-"+name+".png") if row.get("frame") else None
-                    shot = capture(udid, folder, name, frame,
-                                   previous[-1]["sha256"] if previous else None)
+                    shot = capture(udid, folder, name, previous[-1] if previous else None)
                     previous.append(shot)
                     seen.add(name)
                     events.with_name("qa-ack.txt").write_text(name, encoding="utf8")
+                    progress_limit = time.monotonic() + 210
                 elif event == "background":
                     sim("launch", udid, "com.apple.Preferences", timeout=150)
                     # Foreground only after Godot has recorded the actual iOS
@@ -132,7 +135,14 @@ def drive(udid, folder, result):
                     if not (launched and foreground and phase == "play"):
                         raise RuntimeError("Missing first launch or lifecycle evidence")
                     sim("terminate", udid, BUNDLE, timeout=150)
-                    app.wait(timeout=90)
+                    # terminate succeeded. A stale simctl console must not
+                    # block the independent resume process and its own log.
+                    try:
+                        app.wait(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        app.terminate()
+                        with suppress(subprocess.TimeoutExpired):
+                            app.wait(timeout=5)
                     phase = "resume"
                     launched = False
                     app = launch(udid, folder, phase)
