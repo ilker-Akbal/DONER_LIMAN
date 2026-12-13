@@ -79,14 +79,68 @@ def audit_pck(path):
             "repairs": 12, "qa_autoload": False, "android_bridge": False}
 
 
+def arm64(data):
+    magic, count = struct.unpack_from(">II", data)
+    if magic not in (0xCAFEBABE, 0xCAFEBABF):
+        return data
+    fmt = ">IIQQII" if magic == 0xCAFEBABF else ">IIIII"
+    require(count == 1, "unexpected additional architecture")
+    cpu, _, pos, size, *_ = struct.unpack_from(fmt, data, 8)
+    require(cpu == 0x0100000C and pos + size <= len(data), "fat binary arm64 bounds")
+    return data[pos:pos+size]
+
+
+def signature(data):
+    magic, cpu, _, kind, count, size = struct.unpack_from("<6I", data)
+    require((magic, cpu, kind) == (0xFEEDFACF, 0x0100000C, 2), "not an arm64 Mach-O executable")
+    pos = 32
+    sig = []
+    platforms = []
+    for _ in range(count):
+        cmd, n = struct.unpack_from("<II", data, pos)
+        require(n >= 8 and pos + n <= 32 + size, "load command size")
+        if cmd == 0x1D:  # LC_CODE_SIGNATURE
+            sig.append(struct.unpack_from("<II", data, pos+8))
+        if cmd == 0x32:  # LC_BUILD_VERSION
+            platforms.append(struct.unpack_from("<I", data, pos+8)[0])
+        pos += n
+    require(pos == 32 + size and platforms == [2], "expected iOS device platform")
+    require(len(sig) == 1, "LC_CODE_SIGNATURE count")
+    start, length = sig[0]
+    require(pos <= start and start + length == len(data), "signature bounds")
+    blob = data[start:]
+    magic, used, count = struct.unpack_from(">III", blob)
+    require(magic == 0xFADE0CC0 and 12 + count*8 <= used <= length, "embedded signature format")
+    slots = {}
+    for i in range(count):
+        slot, off = struct.unpack_from(">II", blob, 12 + i*8)
+        require(slot not in slots and 12 + 8*count <= off <= used-8, "invalid signature slot")
+        n, = struct.unpack_from(">I", blob, off+4)
+        require(8 <= n <= used-off, "invalid slot size")
+        slots[slot] = blob[off:off+n]
+    require(0 in slots and slots.get(0x10000, b"")[:4] == b"\xfa\xde\x0b\x01",
+          "missing primary CodeDirectory or CMS")
+    return start, slots
+
+
+def signed_entitlements(executable):
+    # codesign -d can emit a human-readable list. After codesign verifies the
+    # application, read CSSLOT_ENTITLEMENTS from the signed Mach-O itself.
+    _, slots = signature(arm64(executable))
+    blob = slots.get(5, b"")
+    require(blob[:4] == bytes.fromhex("fade7171"), "missing signed XML entitlements")
+    return plistlib.loads(blob[8:])
+
+
 def signatures(app, work):
     run("codesign", "--verify", "--deep", "--strict", app)
-    ent = plistlib.loads(run("codesign", "-d", "--entitlements", "-", app))
+    info = plistlib.loads((app / "Info.plist").read_bytes())
+    ent = signed_entitlements((app / info["CFBundleExecutable"]).read_bytes())
     run("codesign", "-d", "--extract-certificates", app, cwd=work)
     leaf = (work / "codesign0").read_bytes()
     require(sha(leaf) == CERT, "signing leaf SHA-256")
     profile_path = app / "embedded.mobileprovision"
-    signed = run("openssl", "smime", "-verify", "-binary", "-inform", "DER",
+    signed = run("/opt/homebrew/opt/openssl@3/bin/openssl", "cms", "-verify", "-binary", "-inform", "DER",
                  "-in", profile_path, "-noverify")
     profile = plistlib.loads(run("security", "cms", "-D", "-i", profile_path))
     require(plistlib.loads(signed) == profile, "embedded CMS content")

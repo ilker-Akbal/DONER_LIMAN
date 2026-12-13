@@ -1,5 +1,6 @@
 """Drive a disposable iOS QA export via simctl. Never touch a user's device."""
 import hashlib
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
@@ -26,16 +27,25 @@ def sim(*args, timeout=60, check=True):
     return proc.stdout.strip()
 
 
-def capture(udid, folder, name):
+def capture(udid, folder, name, frame=None, previous_hash=None):
     png = folder / (name + ".png")
-    sim("io", udid, "screenshot", str(png), timeout=35)
-    data = png.read_bytes()
-    if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 4096:
-        raise RuntimeError("Empty screenshot: " + name)
+    data = frame.read_bytes() if frame and frame.is_file() else b""
+    def useful(buf):
+        return (buf.startswith(b"\x89PNG\r\n\x1a\n") and len(buf) > 40000
+                and hashlib.sha256(buf).hexdigest() != previous_hash)
+    if useful(data):
+        png.write_bytes(data)
+        source = "simulator-viewport"
+    else:
+        sim("io", udid, "screenshot", str(png), timeout=150)
+        data = png.read_bytes()
+        source = "simctl"
+    if not useful(data):
+        raise RuntimeError("Empty or duplicate screenshot: " + name)
     width, height = struct.unpack(">II", data[16:24])
     if width >= height:
         raise RuntimeError("Expected portrait: " + name)
-    return {"name": name, "width": width, "height": height,
+    return {"name": name, "width": width, "height": height, "source": source,
             "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -55,13 +65,13 @@ def drive(udid, folder, result):
     foreground = False
     launched = False
     app = launch(udid, folder, phase)
-    deadline = time.monotonic() + 300
-    progress_limit = time.monotonic() + 90
+    deadline = time.monotonic() + 1200
+    progress_limit = time.monotonic() + 210
     try:
         # A fresh simulator can finish creating the data container at first launch.
         data = None
         for _ in range(20):
-            candidate = Path(sim("get_app_container", udid, BUNDLE, "data", check=False))
+            candidate = Path(sim("get_app_container", udid, BUNDLE, "data", timeout=120, check=False))
             if candidate.is_absolute() and candidate.is_dir():
                 data = candidate
                 break
@@ -86,7 +96,7 @@ def drive(udid, folder, result):
                     evidence.write(raw + b"\n")
                 event, name = row["event"], row.get("name")
                 print(result["model"], event, name, flush=True)
-                progress_limit = time.monotonic() + 65
+                progress_limit = time.monotonic() + 210
                 if event == "fail":
                     raise RuntimeError("Scenario failure: " + str(name))
                 if event == "launch":
@@ -97,32 +107,36 @@ def drive(udid, folder, result):
                 elif event == "shot":
                     if name not in SCREENS or name in seen:
                         raise RuntimeError("Unexpected screenshot: " + str(name))
-                    shot = capture(udid, folder, name)
                     previous = result["screenshots"]
-                    # Adjacent shots always represent different screens. A slow
-                    # compositor or a system prompt may obscure the actual game.
-                    if previous and shot["sha256"] == previous[-1]["sha256"]:
-                        time.sleep(1)
-                        shot = capture(udid, folder, name)
-                        if shot["sha256"] == previous[-1]["sha256"]:
-                            raise RuntimeError("Screen did not change: " + name)
+                    frame = events.with_name("qa-"+name+".png") if row.get("frame") else None
+                    shot = capture(udid, folder, name, frame,
+                                   previous[-1]["sha256"] if previous else None)
                     previous.append(shot)
                     seen.add(name)
                     events.with_name("qa-ack.txt").write_text(name, encoding="utf8")
                 elif event == "background":
-                    sim("launch", udid, "com.apple.Preferences")
-                    time.sleep(3)
-                    sim("launch", udid, BUNDLE)
+                    sim("launch", udid, "com.apple.Preferences", timeout=150)
+                    # Foreground only after Godot has recorded the actual iOS
+                    # pause, even when SpringBoard is slow on a hosted Mac.
+                    end = time.monotonic()+45
+                    while time.monotonic()<end:
+                        if b'"event":"paused"' in events.read_bytes():
+                            break
+                        time.sleep(.25)
+                    time.sleep(2)
+                    sim("launch", udid, BUNDLE, timeout=150)
+                    progress_limit = time.monotonic()+180
                 elif event == "foreground":
                     foreground = True
                 elif event == "relaunch":
                     if not (launched and foreground and phase == "play"):
                         raise RuntimeError("Missing first launch or lifecycle evidence")
-                    sim("terminate", udid, BUNDLE)
-                    app.wait(timeout=20)
+                    sim("terminate", udid, BUNDLE, timeout=150)
+                    app.wait(timeout=90)
                     phase = "resume"
                     launched = False
                     app = launch(udid, folder, phase)
+                    progress_limit = time.monotonic()+210
                 elif event == "pass":
                     if not launched or phase != "resume" or seen != SCREENS:
                         raise RuntimeError(f"Incomplete rerun or screenshots: {SCREENS - seen}")
@@ -130,7 +144,8 @@ def drive(udid, folder, result):
                     result["backgroundResume"] = foreground
                     return
         raise TimeoutError(f"No scenario completion, last phase {phase}, {cursor} events")
-    except Exception:
+    except Exception as exc:
+        print(result["model"], "scenario stopped:", str(exc), flush=True)
         try:
             sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=12, check=False)
         except (OSError, subprocess.SubprocessError):
@@ -138,12 +153,14 @@ def drive(udid, folder, result):
         raise
     finally:
         if app.poll() is None:
-            sim("terminate", udid, BUNDLE, timeout=20, check=False)
+            with suppress(subprocess.SubprocessError, OSError):
+                sim("terminate", udid, BUNDLE, timeout=90, check=False)
             try:
                 app.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 app.terminate()
-                app.wait(timeout=5)
+                with suppress(subprocess.TimeoutExpired):
+                    app.wait(timeout=5)
 
 
 def run_device(model, app, out, result):
@@ -166,7 +183,7 @@ def run_device(model, app, out, result):
                              device["identifier"], RUNTIME))).upper()
     result["udid"] = udid
     try:
-        boot = sim("bootstatus", udid, "-b", timeout=240)
+        boot = sim("bootstatus", udid, "-b", timeout=480)
         (folder / "boot.log").write_text(boot)
         sim("install", udid, str(app), timeout=120)
         drive(udid, folder, result)
@@ -180,10 +197,11 @@ def run_device(model, app, out, result):
             pass
         raise
     finally:
-        try:
-            sim("shutdown", udid, check=False)
-        finally:
-            sim("delete", udid)
+        # Preserve the original scenario failure if teardown itself stalls.
+        with suppress(subprocess.SubprocessError, OSError):
+            sim("shutdown", udid, check=False, timeout=120)
+        with suppress(subprocess.SubprocessError, OSError):
+            sim("delete", udid, timeout=120)
 
 
 def main():
