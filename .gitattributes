@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.aar binary
+*.png binary
+*.ttf binary
+levels/*.json -text
+i18n/*.json -text

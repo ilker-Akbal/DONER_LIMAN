@@ -1,0 +1,686 @@
+{
+  "TITLE_TOP": {
+    "tr": "DÖNER",
+    "en": "DÖNER"
+  },
+  "TITLE_BOTTOM": {
+    "tr": "LİMAN",
+    "en": "LİMAN"
+  },
+  "PORT_SIGN": {
+    "tr": "LİMAN",
+    "en": "PORT"
+  },
+  "SETTINGS": {
+    "tr": "Ayarlar",
+    "en": "Settings"
+  },
+  "BACK": {
+    "tr": "Geri",
+    "en": "Back"
+  },
+  "PLAY": {
+    "tr": "Oyna",
+    "en": "Play"
+  },
+  "RESUME": {
+    "tr": "Devam et",
+    "en": "Continue"
+  },
+  "REPLAY": {
+    "tr": "Tekrar oyna",
+    "en": "Play again"
+  },
+  "PLAY_LEVEL": {
+    "tr": "Bölüm oyna",
+    "en": "Play a level"
+  },
+  "LEVELS": {
+    "tr": "Bölümler",
+    "en": "Levels"
+  },
+  "PORT": {
+    "tr": "Limanım",
+    "en": "Harbor"
+  },
+  "TO_PORT": {
+    "tr": "Limana git",
+    "en": "Visit harbor"
+  },
+  "HOME": {
+    "tr": "Ana menü",
+    "en": "Main menu"
+  },
+  "PARTS": {
+    "tr": "{n} parça",
+    "en": "{n} parts"
+  },
+  "PART_ONE": {
+    "tr": "{n} parça",
+    "en": "{n} part"
+  },
+  "PROGRESS": {
+    "tr": "{n} / {total} tamamlandı",
+    "en": "{n} / {total} complete"
+  },
+  "RANGE": {
+    "tr": "{a} – {b}",
+    "en": "{a} – {b}"
+  },
+  "PAGE_COUNT": {
+    "tr": "{n} / {total}",
+    "en": "{n} / {total}"
+  },
+  "LEVEL_NUM": {
+    "tr": "BÖLÜM {n}",
+    "en": "LEVEL {n}"
+  },
+  "MOVES": {
+    "tr": "hamle",
+    "en": "moves"
+  },
+  "MOVE_ONE": {
+    "tr": "hamle",
+    "en": "move"
+  },
+  "UNDO": {
+    "tr": "Geri al",
+    "en": "Undo"
+  },
+  "RESTART": {
+    "tr": "Baştan",
+    "en": "Restart"
+  },
+  "GUIDE": {
+    "tr": "Nasıl oynanır?",
+    "en": "How to play"
+  },
+  "GUIDE_TURN": {
+    "tr": "Platformu döndür",
+    "en": "Rotate the platform"
+  },
+  "GUIDE_TURN_BODY": {
+    "tr": "Ortadaki yuvarlak oka dokun. Tüm yükler birlikte saat yönünde döner.",
+    "en": "Tap the curved arrow. All crates rotate clockwise together."
+  },
+  "GUIDE_MOVE": {
+    "tr": "Köprüden geçir",
+    "en": "Cross the bridge"
+  },
+  "GUIDE_MOVE_BODY": {
+    "tr": "Düz okun başındaki yüke dokun. Karşı yuva boşsa yük köprüden geçer.",
+    "en": "Tap the crate at the tail of a straight arrow. The slot across the bridge must be empty."
+  },
+  "GUIDE_ORDER": {
+    "tr": "Sırayı izle",
+    "en": "Follow the order"
+  },
+  "GUIDE_ORDER_BODY": {
+    "tr": "Gemi sarı halkadaki yükü alır. Saat, yükün sırasını beklediğini gösterir. Çarpı, yanlış gemiyi belirtir.",
+    "en": "The ship takes the crate in the gold ring. A clock means wait your turn. A cross means wrong ship."
+  },
+  "GUIDE_PORT": {
+    "tr": "Limanı onar",
+    "en": "Restore the harbor"
+  },
+  "GUIDE_PORT_BODY": {
+    "tr": "Her yeni bölümü bitirince bir parça kazanırsın. Geri almak ve yeniden denemek ücretsiz.",
+    "en": "Earn one part per new level cleared. Undo and restart are always free."
+  },
+  "LANGUAGE": {
+    "tr": "Dil",
+    "en": "Language"
+  },
+  "TR_OPTION": {
+    "tr": "Türkçe",
+    "en": "Türkçe"
+  },
+  "EN_OPTION": {
+    "tr": "English",
+    "en": "English"
+  },
+  "SOUND": {
+    "tr": "Ses efektleri",
+    "en": "Sound effects"
+  },
+  "VOLUME": {
+    "tr": "Ses düzeyi",
+    "en": "Volume"
+  },
+  "LOUDER": {
+    "tr": "Sesi artır",
+    "en": "Raise volume"
+  },
+  "QUIETER": {
+    "tr": "Sesi azalt",
+    "en": "Lower volume"
+  },
+  "PERCENT": {
+    "tr": "%{n}",
+    "en": "{n}%"
+  },
+  "VIBRATION": {
+    "tr": "Titreşim",
+    "en": "Vibration"
+  },
+  "VIBRATION_NA": {
+    "tr": "Destek yok",
+    "en": "Unavailable"
+  },
+  "FAST": {
+    "tr": "Hızlı animasyon",
+    "en": "Fast animations"
+  },
+  "REDUCED": {
+    "tr": "Azaltılmış hareket",
+    "en": "Reduced motion"
+  },
+  "LARGE": {
+    "tr": "Büyük metin",
+    "en": "Large text"
+  },
+  "CONTRAST": {
+    "tr": "Yüksek kontrast",
+    "en": "High contrast"
+  },
+  "ON": {
+    "tr": "Açık",
+    "en": "On"
+  },
+  "OFF": {
+    "tr": "Kapalı",
+    "en": "Off"
+  },
+  "PREF_FAILED": {
+    "tr": "Ayarlar kaydedilemedi.",
+    "en": "Could not save settings."
+  },
+  "ERR_EMPTY": {
+    "tr": "Yuva boş",
+    "en": "Empty slot"
+  },
+  "ERR_FULL": {
+    "tr": "Karşı yuva dolu",
+    "en": "The other slot is full"
+  },
+  "ERR_WAY": {
+    "tr": "Ok ters yönde",
+    "en": "Follow the arrow"
+  },
+  "ERR_BRIDGE": {
+    "tr": "Burada köprü yok",
+    "en": "No bridge here"
+  },
+  "ERR_INVALID": {
+    "tr": "Geçersiz hamle",
+    "en": "Invalid move"
+  },
+  "SHIP_DONE": {
+    "tr": "Bu gemi tamamlandı",
+    "en": "Ship complete"
+  },
+  "SHIP_WAIT": {
+    "tr": "Sırası gelmedi",
+    "en": "Not yet"
+  },
+  "SHIP_WRONG": {
+    "tr": "Yanlış hedef",
+    "en": "Wrong ship"
+  },
+  "SHIP_COMPLETE": {
+    "tr": "Tamamlandı",
+    "en": "Complete"
+  },
+  "SHIP_NEXT_A": {
+    "tr": "Sırada çapa",
+    "en": "Next · anchor"
+  },
+  "SHIP_NEXT_B": {
+    "tr": "Sırada yıldız",
+    "en": "Next · star"
+  },
+  "SHIP_NEXT_C": {
+    "tr": "Sırada balık",
+    "en": "Next · fish"
+  },
+  "SHIP_NEXT_D": {
+    "tr": "Sırada kabuk",
+    "en": "Next · shell"
+  },
+  "NEED_A": {
+    "tr": "{reason} · Önce çapa",
+    "en": "{reason} · Anchor first"
+  },
+  "NEED_B": {
+    "tr": "{reason} · Önce yıldız",
+    "en": "{reason} · Star first"
+  },
+  "NEED_C": {
+    "tr": "{reason} · Önce balık",
+    "en": "{reason} · Fish first"
+  },
+  "NEED_D": {
+    "tr": "{reason} · Önce kabuk",
+    "en": "{reason} · Shell first"
+  },
+  "DEAD_FULL": {
+    "tr": "Çıkmaz! İlk siparişe yer yok. Geri al.",
+    "en": "Dead end! No room for the first order. Undo a move."
+  },
+  "DEAD": {
+    "tr": "Çıkmaz! Teslimat mümkün değil. Geri al.",
+    "en": "Dead end! Delivery is impossible. Undo a move."
+  },
+  "UNSURE": {
+    "tr": "Çözüm belirsiz. Devam edebilirsin.",
+    "en": "Search inconclusive. You can keep playing."
+  },
+  "BUSY_TURN": {
+    "tr": "Dönüyor…",
+    "en": "Rotating…"
+  },
+  "BUSY_MOVE": {
+    "tr": "Aktarılıyor…",
+    "en": "Transferring…"
+  },
+  "DELIVERY": {
+    "tr": "Teslim edildi",
+    "en": "Delivered"
+  },
+  "MULTI": {
+    "tr": "{n} gemiye teslim edildi",
+    "en": "Delivered to {n} ships"
+  },
+  "FINISH": {
+    "tr": "Teslimat tamam!",
+    "en": "Delivery complete!"
+  },
+  "RESULT": {
+    "tr": "{n}. bölüm   •   {moves} hamle",
+    "en": "Level {n}   •   {moves} moves"
+  },
+  "RESULT_ONE": {
+    "tr": "{n}. bölüm   •   {moves} hamle",
+    "en": "Level {n}   •   {moves} move"
+  },
+  "BEST": {
+    "tr": "En iyi sonucun  {n}",
+    "en": "Personal best  {n}"
+  },
+  "BEST_FAILED": {
+    "tr": "Puan kaydedilemedi",
+    "en": "Could not save score"
+  },
+  "REWARD": {
+    "tr": "+1 Onarım Parçası",
+    "en": "+1 Repair Part"
+  },
+  "ALREADY": {
+    "tr": "İlk ödül daha önce alındı",
+    "en": "First reward already claimed"
+  },
+  "BALANCE": {
+    "tr": "Bakiye  •  {n} parça",
+    "en": "Balance  •  {n} parts"
+  },
+  "BALANCE_ONE": {
+    "tr": "Bakiye  •  {n} parça",
+    "en": "Balance  •  {n} part"
+  },
+  "REMAINING": {
+    "tr": "Sonraki onarıma {n} parça kaldı",
+    "en": "{n} parts to the next repair"
+  },
+  "REMAINING_ONE": {
+    "tr": "Sonraki onarıma {n} parça kaldı",
+    "en": "{n} part to the next repair"
+  },
+  "ENOUGH": {
+    "tr": "Onarım için yeterli parçan var!",
+    "en": "Ready for your next repair!"
+  },
+  "HARBOR_DONE": {
+    "tr": "Limanın tamamlandı!",
+    "en": "Harbor restored!"
+  },
+  "SAVE_FAILED": {
+    "tr": "Sonuç kaydedilemedi",
+    "en": "Could not save result"
+  },
+  "RETRY_SAVE": {
+    "tr": "Geri alıp tekrar dene.",
+    "en": "Undo and try again."
+  },
+  "FINAL": {
+    "tr": "{n} bölüm tamamlandı!",
+    "en": "All {n} levels complete!"
+  },
+  "NEXT": {
+    "tr": "Sonraki bölüm",
+    "en": "Next level"
+  },
+  "PIER": {
+    "tr": "İSKELE",
+    "en": "PIER"
+  },
+  "DEPOT": {
+    "tr": "YÜK ALANI",
+    "en": "CARGO YARD"
+  },
+  "BEACON": {
+    "tr": "DENİZ FENERİ",
+    "en": "LIGHTHOUSE"
+  },
+  "PREVIEW_TAG": {
+    "tr": "ÖNİZLEME",
+    "en": "PREVIEW"
+  },
+  "AREA": {
+    "tr": "{area}   •   {n} / 3",
+    "en": "{area}   •   {n} / 3"
+  },
+  "COST": {
+    "tr": "Maliyet  {cost}   •   Elinde  {n} parça",
+    "en": "Cost  {cost}   •   Balance  {n}"
+  },
+  "TO_EARN": {
+    "tr": "{n} yeni bölüm tamamla.",
+    "en": "Clear {n} new levels."
+  },
+  "TO_EARN_ONE": {
+    "tr": "{n} yeni bölüm tamamla.",
+    "en": "Clear {n} new level."
+  },
+  "READY": {
+    "tr": "Parçaların hazır!",
+    "en": "Ready to repair!"
+  },
+  "PURCHASE_FAILED": {
+    "tr": "Kaydedilemedi. Tekrar dene.",
+    "en": "Save failed. Try again."
+  },
+  "PREVIEW": {
+    "tr": "Önizle",
+    "en": "Preview"
+  },
+  "PRIOR": {
+    "tr": "Eski hâli",
+    "en": "Go back"
+  },
+  "SHORT": {
+    "tr": "{n} parça eksik",
+    "en": "Need {n} parts"
+  },
+  "SHORT_ONE": {
+    "tr": "{n} parça eksik",
+    "en": "Need {n} part"
+  },
+  "BUY": {
+    "tr": "Onar  •  {n} parça",
+    "en": "Repair  •  {n} parts"
+  },
+  "DONE_TAG": {
+    "tr": "12 / 12   •   TÜM GELİŞTİRMELER",
+    "en": "12 / 12   •   ALL UPGRADES"
+  },
+  "DONE_PORT": {
+    "tr": "Liman tamamlandı!",
+    "en": "Harbor complete!"
+  },
+  "DONE_BODY": {
+    "tr": "Işıklı kıyıdan iskeleye, limanın her köşesi hazır.",
+    "en": "From the waterfront lights to the pier, every corner is ready."
+  },
+  "COMPASSES": {
+    "tr": "{n} Pusula",
+    "en": "{n} Compasses"
+  },
+  "COMPASS_ONE": {
+    "tr": "{n} Pusula",
+    "en": "{n} Compass"
+  },
+  "PLUS_COMPASS": {
+    "tr": "+1 parça • +1 Pusula",
+    "en": "+1 part • +1 Compass"
+  },
+  "HINT": {
+    "tr": "İpucu",
+    "en": "Hint"
+  },
+  "NEXT_HINT": {
+    "tr": "Yol göster",
+    "en": "Get a hint"
+  },
+  "HINT_OPEN": {
+    "tr": "Kartı tekrar aç • Ücretsiz",
+    "en": "Reopen card • Free"
+  },
+  "HINT_COST": {
+    "tr": "İpucu al • 1 Pusula",
+    "en": "Get a hint • 1 Compass"
+  },
+  "HINT_ABOUT": {
+    "tr": "Kart, bir sonraki aktarım veya teslimat için gereken adımları gösterir. Hamleleri sen yaparsın.",
+    "en": "A card shows the steps to your next transfer or delivery. You make the moves."
+  },
+  "HINT_EARN": {
+    "tr": "Her 3 yeni bölümde 1 Pusula kazanırsın. Aynı kartı açmak ücretsiz.",
+    "en": "Earn 1 Compass every 3 new levels. Reopening a card is free."
+  },
+  "HINT_SEARCH": {
+    "tr": "Yol aranıyor… İptal etmek için düğmeye dokun.",
+    "en": "Finding a route… Tap cancel to stop."
+  },
+  "HINT_UNKNOWN": {
+    "tr": "Yol doğrulanamadı. Pusula harcanmadı.",
+    "en": "No route confirmed. No Compass spent."
+  },
+  "HINT_IMPOSSIBLE": {
+    "tr": "Çıkmaz. Ücretsiz geri al veya baştan başla.",
+    "en": "Dead end. Undo or restart for free."
+  },
+  "HINT_FAILED": {
+    "tr": "Kart kaydedilemedi. Pusula harcanmadı.",
+    "en": "Could not save. No Compass spent."
+  },
+  "HINT_EMPTY": {
+    "tr": "Pusula kalmadı",
+    "en": "No Compasses left"
+  },
+  "HINT_TURN": {
+    "tr": "İşaretli platformu {n} kez döndür.",
+    "en": "Turn the marked platform ×{n}."
+  },
+  "HINT_DOCK": {
+    "tr": "{turn} {cargo} teslimi",
+    "en": "{turn} Deliver the {cargo}."
+  },
+  "HINT_CROSS": {
+    "tr": "{turn} {cargo} yükünü geçir.",
+    "en": "{turn} Move the {cargo} across."
+  },
+  "HINT_SWITCH": {
+    "tr": "{turn} Sonra diğerini {m} kez döndür ve {cargo} yükünü geçir.",
+    "en": "{turn} Turn the other ×{m} and move the {cargo}."
+  },
+  "HINT_ROTATE": {
+    "tr": "Döndür ×{n} •",
+    "en": "Turn ×{n} •"
+  },
+  "HINT_PAIR": {
+    "tr": "Sırayla döndür ×{n}, ×{m} •",
+    "en": "Turn ×{n}, then ×{m} •"
+  },
+  "CARGO_A": {
+    "tr": "Çapa",
+    "en": "anchor"
+  },
+  "CARGO_B": {
+    "tr": "Yıldız",
+    "en": "star"
+  },
+  "CARGO_C": {
+    "tr": "Balık",
+    "en": "fish"
+  },
+  "CARGO_D": {
+    "tr": "Kabuk",
+    "en": "shell"
+  },
+  "CANCEL": {
+    "tr": "İptal",
+    "en": "Cancel"
+  },
+  "HIDE_HINT": {
+    "tr": "Gizle",
+    "en": "Hide"
+  },
+  "WATCH": {
+    "tr": "Reklam izle, 1 Pusula kazan",
+    "en": "Watch an ad for 1 Compass"
+  },
+  "AD_UNAVAILABLE": {
+    "tr": "Reklam şu an kullanılamıyor.",
+    "en": "Ads are unavailable."
+  },
+  "AD_READY": {
+    "tr": "İstersen bir reklam izleyebilirsin.",
+    "en": "Watching an ad is optional."
+  },
+  "AD_LOADING": {
+    "tr": "Reklam hazırlanıyor…",
+    "en": "Preparing an ad…"
+  },
+  "AD_SHOWING": {
+    "tr": "Reklam gösteriliyor.",
+    "en": "Ad in progress."
+  },
+  "AD_EARNED": {
+    "tr": "1 Pusula kazandın.",
+    "en": "You earned 1 Compass."
+  },
+  "AD_CLOSED": {
+    "tr": "Ödül alınmadan kapatıldı.",
+    "en": "Closed without a reward."
+  },
+  "AD_ERROR": {
+    "tr": "Reklam açılamadı. Oyuna dönebilirsin.",
+    "en": "Ad unavailable. You can keep playing."
+  },
+  "AD_PRIVACY": {
+    "tr": "Gizlilik seçiminle reklam yüklenmez.",
+    "en": "Your privacy settings prevent ads."
+  },
+  "SUPPORT": {
+    "tr": "Liman Destekçisi",
+    "en": "Harbor Supporter"
+  },
+  "SUPPORT_ABOUT": {
+    "tr": "Akşam Limanı ve destekçi flaması. Kalıcı, yalnızca görsel.",
+    "en": "Evening Harbor and a pennant. A permanent cosmetic only."
+  },
+  "PREVIEW_EVENING": {
+    "tr": "Akşam Limanı • Önizleme",
+    "en": "Evening Harbor • Preview"
+  },
+  "EVENING": {
+    "tr": "Akşam Limanı",
+    "en": "Evening Harbor"
+  },
+  "DAY": {
+    "tr": "Gündüz",
+    "en": "Daytime"
+  },
+  "ENABLE_DUSK": {
+    "tr": "Akşam görünümünü aç",
+    "en": "Use evening theme"
+  },
+  "DISABLE_DUSK": {
+    "tr": "Gündüze dön",
+    "en": "Use daytime theme"
+  },
+  "RESTORE": {
+    "tr": "Satın alımları geri yükle",
+    "en": "Restore purchases"
+  },
+  "PURCHASE": {
+    "tr": "Satın al • {price}",
+    "en": "Buy • {price}"
+  },
+  "STORE_UNAVAILABLE": {
+    "tr": "Mağaza şu an kullanılamıyor.",
+    "en": "Store unavailable."
+  },
+  "STORE_LOADING": {
+    "tr": "Mağazaya bağlanılıyor…",
+    "en": "Connecting to the store…"
+  },
+  "STORE_READY": {
+    "tr": "Tek seferlik satın alma",
+    "en": "One-time purchase"
+  },
+  "STORE_PURCHASING": {
+    "tr": "Onay bekleniyor…",
+    "en": "Waiting for approval…"
+  },
+  "STORE_PENDING": {
+    "tr": "Ödeme bekliyor. İçerik henüz açılmadı.",
+    "en": "Payment pending. Content still locked."
+  },
+  "STORE_CANCELED": {
+    "tr": "Satın alma iptal edildi.",
+    "en": "Purchase canceled."
+  },
+  "STORE_ERROR": {
+    "tr": "Mağaza işlemi doğrulanamadı.",
+    "en": "Store transaction not verified."
+  },
+  "STORE_NOT_OWNED": {
+    "tr": "Geri yüklenecek paket bulunamadı.",
+    "en": "No package found to restore."
+  },
+  "STORE_OWNED": {
+    "tr": "Paket senin.",
+    "en": "You own this package."
+  },
+  "STORE_RESTORED": {
+    "tr": "Paket geri yüklendi.",
+    "en": "Package restored."
+  },
+  "PRIVACY": {
+    "tr": "Gizlilik",
+    "en": "Privacy"
+  },
+  "PRIVACY_TITLE": {
+    "tr": "Gizlilik tercihleri",
+    "en": "Privacy choices"
+  },
+  "PRIVACY_UNAVAILABLE": {
+    "tr": "Şu an ek gizlilik seçeneği bulunmuyor.",
+    "en": "No additional privacy choices available."
+  },
+  "PRIVACY_READY": {
+    "tr": "Reklam tercihlerini değiştirebilirsin.",
+    "en": "You can update your ad choices."
+  },
+  "PRIVACY_LOADING": {
+    "tr": "Tercihler açılıyor…",
+    "en": "Opening privacy choices…"
+  },
+  "PRIVACY_ERROR": {
+    "tr": "Tercihler açılamadı.",
+    "en": "Could not open privacy choices."
+  },
+  "PRIVACY_NOTE": {
+    "tr": "Reklam izlemek isteğe bağlıdır. Reklamsız da tüm bölümleri oynayabilirsin.",
+    "en": "Ads are optional. Every level can be played without ads."
+  },
+  "BEAUTIFY": {
+    "tr": "Limanı güzelleştir",
+    "en": "Decorate the harbor"
+  },
+  "MAIN_DONE": {
+    "tr": "Ana liman tamamlandı",
+    "en": "Main harbor restored"
+  }
+}

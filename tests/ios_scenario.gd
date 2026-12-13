@@ -1,0 +1,291 @@
+extends Node
+## Autoload only in the disposable iOS simulator export. The App Store export
+## omits both this file and the ios_qa feature. simctl opts in per process.
+const Locale = preload("res://core/locale.gd")
+const EVENTS := "user://qa-events.jsonl"
+const ACK := "user://qa-ack.txt"
+
+var game
+var failed := false
+var background_requested := false
+var paused := false
+var resumed := false
+
+
+func _ready() -> void:
+	if OS.has_feature("ios") and OS.has_feature("ios_qa"):
+		var phase := OS.get_environment("DONER_QA")
+		if phase in ["play","resume"]:
+			_run.call_deferred(phase)
+
+
+func _event(kind: String, tag := "", info := {}) -> void:
+	if failed:
+		return
+	var row := {"event":kind,"name":tag,"ms":Time.get_ticks_msec()}
+	row.merge(info)
+	var out := FileAccess.open(EVENTS,FileAccess.READ_WRITE if FileAccess.file_exists(EVENTS) else FileAccess.WRITE)
+	if not out:
+		push_error("Unable to open simulator evidence")
+		failed = true
+		return
+	out.seek_end()
+	out.store_line(JSON.stringify(row))
+	out.close()
+	print("DONER_QA ",JSON.stringify(row))
+
+
+func _check(ok: bool, tag: String) -> bool:
+	if not ok and not failed:
+		_event("fail",tag)
+		failed = true
+	return not failed
+
+
+func _notification(what: int) -> void:
+	if not background_requested:
+		return
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		paused = true
+	elif what==NOTIFICATION_APPLICATION_RESUMED and paused:
+		resumed = true
+
+
+func _settle() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _tap(point: Vector2) -> void:
+	if failed:
+		return
+	for down in [true,false]:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = down
+		touch.position = point
+		get_tree().root.push_input(touch,true)
+
+
+func _press(id: String) -> void:
+	if failed:
+		return
+	var button = game._page.get_node_or_null(id)
+	if not _check(button is BaseButton and button.is_visible_in_tree() and not button.disabled,"button "+id):
+		return
+	_tap(button.get_global_rect().get_center())
+	await _settle()
+
+
+func _shot(tag: String, page: String) -> void:
+	if not _check(game.screen==page,"page "+tag):
+		return
+	await _settle()
+	var canvas: Rect2 = game.get_viewport_rect()
+	var size: Vector2 = get_window().size
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var scale := canvas.size/size
+	if not _check(size.y>size.x and safe.has_area(),"portrait and safe area"):
+		return
+	var usable := canvas.intersection(Rect2(safe.position*scale,safe.size*scale)).grow(1)
+	var buttons: Array[Rect2] = []
+	for item in game._page.get_children():
+		if not item.is_visible_in_tree():
+			continue
+		if item is BaseButton or item is Label or item==game.board or item==game.manifest:
+			if not _check(usable.encloses(item.get_global_rect()),"safe area "+tag+" "+item.name):
+				return
+		if item is BaseButton:
+			var rect: Rect2 = item.get_global_rect()
+			for other in buttons:
+				if not _check(not rect.intersects(other),"overlap "+tag+" "+item.name):
+					return
+			buttons.append(rect)
+		elif item is Label:
+			if not _check(item.get_visible_line_count()>=item.get_line_count(),"label clipped "+tag+" "+item.name):
+				return
+	if not _check(Locale.missing.is_empty() and tag.begins_with(Locale.lang+"-"),"language "+tag):
+		return
+	await get_tree().create_timer(.18).timeout
+	_event("shot",tag,{"size":str(size),"safe_area":str(safe),"page":page,"locale":Locale.lang})
+	var deadline := Time.get_ticks_msec()+45000
+	while Time.get_ticks_msec()<deadline:
+		if FileAccess.file_exists(ACK) and FileAccess.get_file_as_string(ACK).strip_edges()==tag:
+			return
+		await get_tree().create_timer(.08).timeout
+	_check(false,"no screenshot acknowledgement "+tag)
+
+
+func _move(action: String, state: String) -> void:
+	if not _check(game.screen=="game" and not game.busy,"move "+action):
+		return
+	var board = game.board
+	var i := int(action.substr(1))
+	var point: Vector2 = board.center(i) if action[0]=="R" else board.slot(i)
+	_tap(board.get_global_transform()*point)
+	await _settle()
+	var deadline := Time.get_ticks_msec()+8000
+	while game.busy and Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	await _settle()
+	if not _check(not game.busy and game.state==state,"state "+action+" "+state):
+		return
+	if game.screen=="game":
+		_check(game.board.display_state==state and (not game.manifest or game.manifest.displayed==state),"display "+state)
+	_event("move",action,{"level":game._index+1,"state":game.state,"moves":game.moves})
+
+
+func _card(free: bool, lang := "") -> void:
+	if failed:
+		return
+	var before: int = game.progress.compasses()
+	await _press("Hint")
+	if not _check(game.screen=="hint" and not game._page.has_node("Watch") and not game._page.has_node("AdInfo"),"no ad offer"):
+		return
+	if not _check(game._page.get_node("Request").caption==game._t("HINT_OPEN" if free else "HINT_COST"),"displayed card price"):
+		return
+	if lang!="":
+		await _shot(lang+"-hint","hint")
+	await _press("Request")
+	var deadline := Time.get_ticks_msec()+8000
+	while game.hints.status=="searching" and Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	if not _check(game._hint_visible and game.board.guidance!="" and game.moves==0,"guidance without autoplay"):
+		return
+	_check(game.progress.compasses()==before-int(not free) and game.progress.cards.size()==1,"single debit")
+	_event("card","free" if free else "spent",{"compasses":game.progress.compasses()})
+	if lang!="":
+		await _shot(lang+"-guidance","game")
+	await _press("Hint")
+
+
+func _tour(lang: String) -> void:
+	await _press("Settings")
+	await _press(lang.to_upper())
+	if not _check(Locale.lang==lang and not game._page.has_node("Supporter") and not game._page.has_node("Privacy"),"settings without store "+lang):
+		return
+	_check(game._page.get_node("Title").text==Locale.messages.SETTINGS[lang],"settings language")
+	await _shot(lang+"-settings","settings")
+	await _press("Back")
+	_check(game._page.get_node("Levels").caption==Locale.messages.LEVELS[lang],"menu language")
+	await _shot(lang+"-menu","menu")
+	await _press("Port")
+	_check(game._page.get_node("Title").text==Locale.messages.PORT[lang],"port language")
+	await _shot(lang+"-port","port")
+	await _press("Back")
+	await _press("Levels")
+	await _press("Page2")
+	await _shot(lang+"-levels","levels")
+	await _press("Level24")
+	if not _check(game._index==23 and game.manifest.caption(0)==Locale.messages.SHIP_WAIT[lang],"waiting order "+lang):
+		return
+	await _shot(lang+"-game","game")
+	await _card(lang=="en",lang)
+	await _press("Back")
+	await _press("Back")
+
+
+func _background() -> void:
+	if failed:
+		return
+	background_requested = true
+	_event("background")
+	var deadline := Time.get_ticks_msec()+45000
+	while not resumed and Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	background_requested = false
+	await _settle()
+	_check(paused and resumed and game.state=="-C---C-D11" and game.moves==1 and game.manifest.displayed==game.state,"pause and resume state")
+	_event("foreground","board retained")
+
+
+func _play() -> void:
+	var p = game.progress
+	if not _check(p.completed.is_empty() and p.cards.is_empty() and p.compasses()==3 and p.bought()==0,"clean simulator"):
+		return
+	await _tour("tr")
+	if failed:
+		return
+	await _tour("en")
+	if failed:
+		return
+	await _press("Play")
+	await _move("R0","----")
+	_check(game.screen=="result" and p.balance()==1,"level one clear")
+	await _press("Next")
+	await _move("R0","-AB-")
+	await _move("R0","----")
+	if not _check(game.screen=="result" and p.balance()==2 and game._deliveries==2,"double delivery"):
+		return
+	await _press("Levels")
+	await _press("Page1")
+	await _press("Level7")
+	await _move("T2","-A-B----C---")
+	if not _check(game._lesson.text in [game._t("DEAD"),game._t("DEAD_FULL")],"dead end explained"):
+		return
+	await _shot("en-dead-end","game")
+	await _press("Undo")
+	_check(game.state=="-ACB--------" and game.moves==0,"undo dead end")
+	await _press("Back")
+	await _press("Page2")
+	await _press("Level24")
+	await _move("R1","-C---C-D11")
+	if not _check(game._deliveries==2 and game.rules.remaining(game.state,4)=="DC" and game.rules.remaining(game.state,6)=="C","both queues advanced"):
+		return
+	await _shot("en-orders","game")
+	await _background()
+	await _move("R1","-C------22")
+	await _press("Undo")
+	_check(game.state=="-C---C-D11" and game.moves==1,"undo orders")
+	await _press("Restart")
+	_check(game.state=="-C--CBDA00" and game.moves==0 and p.compasses()==2 and p.balance()==2,"free restart and undo")
+	await _move("R1","-C---C-D11")
+	await _move("R1","-C------22")
+	await _move("T1","-------C22")
+	await _move("R1","--------32")
+	if not _check(game.screen=="result" and p.compasses()==3 and p.balance()==3 and p.completed.size()==3,"earned milestone"):
+		return
+	await _shot("en-result","result")
+	await _press("Port")
+	await _press("Repair")
+	await get_tree().create_timer(.8).timeout
+	if not _check(p.balance()==0 and p.bought()==1 and game._port.stage==1,"repair purchased"):
+		return
+	await _shot("en-repaired","port")
+	_event("relaunch")
+
+
+func _resume() -> void:
+	var p = game.progress
+	if not _check(p.completed=={"1":1,"2":2,"24":4} and p.language=="en" and Locale.lang=="en","scores and language persisted"):
+		return
+	if not _check(p.compasses()==3 and p.balance()==0 and p.bought()==1 and p.cards.size()==1,"economy persisted"):
+		return
+	await _press("Port")
+	_check(game._port.stage==1,"repair visible")
+	await _shot("en-reopened","port")
+	await _press("Back")
+	await _press("Levels")
+	await _press("Page2")
+	await _press("Level24")
+	await _card(true)
+	if not _check(p.ad_rewards.is_empty() and not game.services.owned(),"no synthetic grants"):
+		return
+	_event("pass","persisted",{"completed":p.completed,"compasses":p.compasses(),"repairs":p.bought(),"cards":p.cards.size()})
+
+
+func _run(phase: String) -> void:
+	await _settle()
+	await get_tree().create_timer(.6).timeout
+	game = get_tree().current_scene
+	_event("launch",phase,{"platform":OS.get_name(),"version":ProjectSettings.get_setting("application/config/version"),"offline":OS.get_environment("DONER_OFFLINE")=="denied"})
+	if not _check(game and game.screen=="menu" and game.levels.size()==162 and game.progress.repairs.size()==12,"startup and content"):
+		return
+	var s = game.services
+	if not _check(s.get_child_count()==0 and not (s.can_watch or s.can_privacy or s.can_buy or s.can_restore or s.owned()),"no monetization provider"):
+		return
+	if not _check(not ResourceLoader.has_cached("res://core/native_bridge.gd"),"no Android bridge loaded"):
+		return
+	if phase=="play":
+		await _play()
+	else:
+		await _resume()

@@ -1,0 +1,179 @@
+"""Inspect a local Xcode distribution export on macOS. No upload or API access."""
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import plistlib
+import re
+import stat
+import struct
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+BUNDLE = "com.donerliman.oyun"
+TEAM = "4WNJT722WH"
+APP_ID = TEAM + "." + BUNDLE
+PROFILE = "4f670edd-7932-4744-b626-3cca937fada6"
+CERT = "9ce56284e011bddf99a87baf36365e18066b105a5fa0d2b4da9ff9ca43770f90"
+FORBIDDEN = re.compile(
+    r"\.(p8|p12|pfx|key|pem|cer|csr|keystore|jks)$|password\.txt$|signing-manifest|"
+    r"native_bridge|ios_scenario|admob|googleplaybilling|googlemobileads|userMessagingPlatform|"
+    r"(^|/)(android|tests|tools|build|ci|addons|plugins|PlugIns)/", re.I)
+KEY_HEADER = re.compile(rb"-----BEGIN (?:ENCRYPTED |RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----\s+[A-Za-z0-9+/]{32}")
+REASONS = {"FileTimestamp": ["C617.1"], "DiskSpace": ["E174.1"], "SystemBootTime": ["35F9.1"]}
+
+
+def require(condition, what):
+    if not condition:
+        raise ValueError(what)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def run(*args, cwd=None):
+    # Never forward security/codesign diagnostics or raw blobs to Actions logs.
+    result = subprocess.run(args, cwd=cwd, capture_output=True, timeout=120)
+    require(result.returncode == 0, f"{args[0]} {args[1]} failed")
+    return result.stdout
+
+
+def audit_pck(path):
+    data = path.read_bytes()
+    require(struct.unpack_from("<4s4I", data) == (b"GDPC", 4, 4, 7, 2), "Godot pack version")
+    base, index = struct.unpack_from("<QQ", data, 24)
+    count, = struct.unpack_from("<I", data, index)
+    pos = index + 4
+    files = {}
+    for _ in range(count):
+        n, = struct.unpack_from("<I", data, pos)
+        pos += 4
+        name = data[pos:pos+n].rstrip(b"\0").decode()
+        pos += n
+        offset, size, digest, flags = struct.unpack_from("<QQ16sI", data, pos)
+        pos += 36
+        require(not flags and base + offset + size <= index, "PCK entry bounds")
+        entry = data[base+offset:base+offset+size]
+        require(name not in files and not FORBIDDEN.search(name) and not KEY_HEADER.search(entry),
+                "forbidden or duplicate PCK resource")
+        require(hashlib.md5(entry).digest() == digest, "PCK stored checksum")
+        if name.endswith((".gd", ".gdc", ".gdextension")):
+            source = name.removesuffix("c") if name.endswith(".gdc") else name
+            require(source == "main.gd" or (source.startswith(("core/", "ui/"))
+                    and source.endswith(".gd") and (ROOT / source).is_file()), "unexpected game script")
+        files[name] = entry
+    require(pos == len(data) and "main.gdc" in files, "PCK directory")
+    require(b"autoload/" not in files["project.binary"], "unexpected release autoload")
+    hashes = {}
+    for name in ["levels/levels.json", "levels/repairs.json", "i18n/ui.json", "i18n/content.json"]:
+        require(files[name] == (ROOT / name).read_bytes(), "source mismatch " + name)
+        hashes[name] = sha(files[name])
+    for name, total in [("levels", 162), ("repairs", 12)]:
+        rows = json.loads(files[f"levels/{name}.json"])
+        require([row["id"] for row in rows] == list(range(1, total+1)), "invalid " + name)
+    return {"sha256": sha(data), "files": count, "content_sha256": hashes, "levels": 162,
+            "repairs": 12, "qa_autoload": False, "android_bridge": False}
+
+
+def signatures(app, work):
+    run("codesign", "--verify", "--deep", "--strict", app)
+    ent = plistlib.loads(run("codesign", "-d", "--entitlements", "-", app))
+    run("codesign", "-d", "--extract-certificates", app, cwd=work)
+    leaf = (work / "codesign0").read_bytes()
+    require(sha(leaf) == CERT, "signing leaf SHA-256")
+    profile_path = app / "embedded.mobileprovision"
+    signed = run("openssl", "smime", "-verify", "-binary", "-inform", "DER",
+                 "-in", profile_path, "-noverify")
+    profile = plistlib.loads(run("security", "cms", "-D", "-i", profile_path))
+    require(plistlib.loads(signed) == profile, "embedded CMS content")
+    require(profile["Name"] == "Doner Liman App Store" and profile["UUID"].lower() == PROFILE
+            and profile["TeamIdentifier"] == [TEAM] and "iOS" in profile["Platform"]
+            and profile["DeveloperCertificates"] == [leaf], "profile identity and certificate")
+    require(not profile.get("ProvisionsAllDevices") and "ProvisionedDevices" not in profile,
+            "non-App Store profile")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    require(profile["CreationDate"] <= now < profile["ExpirationDate"], "profile dates")
+    for grants in (ent, profile["Entitlements"]):
+        require(grants["application-identifier"] == APP_ID and
+                grants["com.apple.developer.team-identifier"] == TEAM and
+                not grants.get("get-task-allow") and grants.get("beta-reports-active") is True,
+                "App Store entitlements")
+    require(set(ent) <= {"application-identifier", "com.apple.developer.team-identifier",
+                         "get-task-allow", "beta-reports-active", "keychain-access-groups"},
+            "unexpected app entitlement")
+    require(all(group == APP_ID for group in ent.get("keychain-access-groups", [])),
+            "unexpected keychain access")
+    return {"verified_deep_strict": True, "team": TEAM, "leaf_sha256": CERT, "entitlements": ent,
+            "profile_uuid": PROFILE, "profile_name": profile["Name"], "profile_type": "App Store",
+            "profile_sha256": sha(profile_path.read_bytes()),
+            "expires_utc": profile["ExpirationDate"].isoformat() + "Z"}
+
+
+def privacy(app):
+    manifests = {}
+    for file in sorted(app.rglob("*.xcprivacy")):
+        obj = plistlib.loads(file.read_bytes())
+        require(not any(obj.get(key) for key in ["NSPrivacyTracking", "NSPrivacyTrackingDomains",
+                                               "NSPrivacyCollectedDataTypes"]), "tracking or collection")
+        apis = obj.get("NSPrivacyAccessedAPITypes", [])
+        reasons = {row["NSPrivacyAccessedAPIType"].removeprefix("NSPrivacyAccessedAPICategory"):
+                   row["NSPrivacyAccessedAPITypeReasons"] for row in apis}
+        require(len(apis) == len(reasons), "duplicate privacy categories")
+        manifests[file.relative_to(app).as_posix()] = reasons
+    require(manifests == {"PrivacyInfo.xcprivacy": REASONS}, "unexpected privacy manifest or reasons")
+    return manifests
+
+
+def inspect(app, work):
+    info = plistlib.loads((app / "Info.plist").read_bytes())
+    require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "0.6.0"
+            and info["CFBundleVersion"] == "6", "bundle ID or version")
+    require(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"] and sorted(info["UIDeviceFamily"]) == [1, 2],
+            "expected iPhone/iPad device app")
+    for suffix in ("", "~ipad"):
+        require(info["UISupportedInterfaceOrientations"+suffix] == ["UIInterfaceOrientationPortrait"],
+                "orientation")
+    require(not any("UsageDescription" in key for key in info), "unexpected permission prompt")
+    require((app / "Assets.car").stat().st_size > 0 and
+            info["CFBundleIcons"]["CFBundlePrimaryIcon"].get("CFBundleIconName"), "compiled app icon")
+    frameworks = [f.name for f in app.rglob("*.framework")]
+    require(not frameworks, "unexpected embedded plugin framework")
+    packs = list(app.rglob("*.pck"))
+    require(len(packs) == 1, "expected one game pack")
+    return {"bundle_id": BUNDLE, "version": "0.6.0", "build": 6, "sdk": info["DTSDKName"],
+            "xcode": info["DTXcodeBuild"], "device_families": [1, 2], "orientation": "portrait",
+            "app_icon": info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"],
+            "permission_descriptions": [], "embedded_frameworks": frameworks,
+            "privacy": privacy(app), "pck": audit_pck(packs[0]), "signing": signatures(app, work)}
+
+
+def main(ipa, out):
+    ipa = ipa.resolve()
+    with zipfile.ZipFile(ipa) as archive:
+        names = set()
+        for item in archive.infolist():
+            name = item.filename
+            require(not PurePosixPath(name).is_absolute() and ".." not in PurePosixPath(name).parts
+                    and not stat.S_ISLNK(item.external_attr >> 16) and name not in names
+                    and not FORBIDDEN.search(name), "unsafe or unexpected IPA entry")
+            names.add(name)
+            require(not KEY_HEADER.search(archive.read(item)), "private key in IPA")
+    with tempfile.TemporaryDirectory(prefix="liman-audit-") as tmp:
+        work = Path(tmp).resolve()
+        run("ditto", "-x", "-k", ipa, work / "unpacked")
+        apps = list((work / "unpacked/Payload").glob("*.app"))
+        require(len(apps) == 1, "IPA app count")
+        report = inspect(apps[0], work)
+    report.update(passed=True, ipa_sha256=sha(ipa.read_bytes()))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("Verified App Store IPA", report["ipa_sha256"])
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]))
+

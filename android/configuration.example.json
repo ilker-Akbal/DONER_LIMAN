@@ -1,0 +1,27 @@
+{
+  "template_only": true,
+  "package_name": "com.donerliman.oyun",
+  "production_enabled": false,
+  "play": {
+    "type": "inapp",
+    "product_id": "liman_destekcisi",
+    "consumable": false,
+    "license_test_account_configured": false,
+    "verified_purchase_endpoint_https": "",
+    "accepted_server_response": {
+      "package": "com.donerliman.oyun",
+      "product": "liman_destekcisi",
+      "purchase_token_sha256": "",
+      "state": "PURCHASED",
+      "verified": true,
+      "acknowledged": true
+    }
+  },
+  "ads": {
+    "production_app_id": "",
+    "production_rewarded_id": "",
+    "audience_reviewed": false,
+    "ump_message_configured": false,
+    "privacy_policy_url": ""
+  }
+}

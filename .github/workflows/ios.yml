@@ -1,0 +1,51 @@
+name: iOS 0.6.0
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Reviewed main branch commit (full SHA)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      OUT: ${{ github.workspace }}/results
+      WORK: ${{ github.workspace }}/build/ios-qa
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Export two Xcode projects
+        id: projects
+        run: bash ci/prepare.sh
+      - name: Archive and export locally
+        id: distribution
+        run: bash ci/sign.sh
+        env:
+          P12_B64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          P12_PASS: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
+      - name: Verify App Store package
+        run: python3 ci/audit_ios.py "$OUT/DonerLiman.ipa" "$OUT/ipa.json"
+      - name: Run iPhone and iPad scenarios
+        if: "!cancelled() && steps.projects.outcome == 'success'"
+        run: bash ci/sim.sh
+      - name: Save run evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-${{ github.sha }}
+          path: results/
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error

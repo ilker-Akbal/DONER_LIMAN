@@ -1,0 +1,33 @@
+; Döner Liman
+config_version=5
+
+[application]
+config/name="Döner Liman"
+config/version="0.6.0"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="DonerLiman"
+run/main_scene="res://main.tscn"
+run/low_processor_mode.mobile=true
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/liman.svg"
+boot_splash/bg_color=Color(0.09,0.63,0.74,1)
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=400
+window/size/viewport_height=800
+window/size/window_width_override=448
+window/size/window_height_override=860
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+textures/vram_compression/import_etc2_astc=true
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.09,0.63,0.74,1)

@@ -1,0 +1,1394 @@
+{
+  "LEVEL_001_NAME": {
+    "tr": "İlk Tur",
+    "en": "First Turn"
+  },
+  "LEVEL_001_LESSON": {
+    "tr": "Ortaya dokun. Yükler saat yönünde döner.",
+    "en": "Tap the center. Crates turn clockwise."
+  },
+  "LEVEL_002_NAME": {
+    "tr": "Çifte Demir",
+    "en": "Two at Once"
+  },
+  "LEVEL_002_LESSON": {
+    "tr": "Yükler birlikte döner. İkisini birden teslim et.",
+    "en": "Crates turn together. Deliver both at once."
+  },
+  "LEVEL_003_NAME": {
+    "tr": "İlk Köprü",
+    "en": "First Bridge"
+  },
+  "LEVEL_003_LESSON": {
+    "tr": "Geçiş için okun başındaki yüke dokun.",
+    "en": "Tap the crate at the arrow to cross the bridge."
+  },
+  "LEVEL_004_NAME": {
+    "tr": "Dolu Yuva",
+    "en": "Full Slot"
+  },
+  "LEVEL_004_LESSON": {
+    "tr": "Karşı yuva dolu. Döndürerek yer aç.",
+    "en": "The far slot is full. Turn a platform to make room."
+  },
+  "LEVEL_005_NAME": {
+    "tr": "Gemi İşaretleri",
+    "en": "Ship Signs"
+  },
+  "LEVEL_005_LESSON": {
+    "tr": "Geminin simgesiyle yükün simgesini eşleştir.",
+    "en": "Match each crate to the symbol on its ship."
+  },
+  "LEVEL_006_NAME": {
+    "tr": "Köşe Başı",
+    "en": "The Corner"
+  },
+  "LEVEL_006_LESSON": {
+    "tr": "Köşedeki gemi hangi yükü bekliyor?",
+    "en": "Which crate is the ship at the corner waiting for?"
+  },
+  "LEVEL_007_NAME": {
+    "tr": "Yol Ayrımı",
+    "en": "The Fork"
+  },
+  "LEVEL_007_LESSON": {
+    "tr": "İki ok, iki ayrı liman. Hangi yük burada kalmalı?",
+    "en": "Two arrows lead to two ports. Which crate stays here?"
+  },
+  "LEVEL_008_NAME": {
+    "tr": "Ortak İskele",
+    "en": "Shared Pier"
+  },
+  "LEVEL_008_LESSON": {
+    "tr": "Ortada yer aç. Aynı köprüden üç yük geçecek.",
+    "en": "Make room in the middle. Three crates share one bridge."
+  },
+  "LEVEL_009_NAME": {
+    "tr": "Geri Akıntı",
+    "en": "Undertow"
+  },
+  "LEVEL_009_LESSON": {
+    "tr": "Balık buradan ayrılırsa geri dönmesi ne kadar sürer?",
+    "en": "If the fish leaves, how far must it go to get back?"
+  },
+  "LEVEL_010_NAME": {
+    "tr": "Kestirme",
+    "en": "Shortcut"
+  },
+  "LEVEL_010_LESSON": {
+    "tr": "Çapa için sağ üstteki gemiye giden kısa yolu bul.",
+    "en": "How can the anchor take a shortcut to the top right ship?"
+  },
+  "LEVEL_011_NAME": {
+    "tr": "İki Kol",
+    "en": "Two Routes"
+  },
+  "LEVEL_011_LESSON": {
+    "tr": "İki yol da sağ alta çıkar. Hangi yükler yolda iner?",
+    "en": "Both routes end at the bottom right. Which crates stop early?"
+  },
+  "LEVEL_012_NAME": {
+    "tr": "Sıra Sende",
+    "en": "Your Turn"
+  },
+  "LEVEL_012_LESSON": {
+    "tr": "İlk iki köprü tıkalı. Nereden yer açabilirsin?",
+    "en": "Two bridges are blocked. Where can you make room?"
+  },
+  "LEVEL_013_NAME": {
+    "tr": "Son Çıkış",
+    "en": "Last Exit"
+  },
+  "LEVEL_013_LESSON": {
+    "tr": "En alt platformdan dönüş yok. Hangi yük oraya gitmeli?",
+    "en": "No way back from the bottom platform. What goes there?"
+  },
+  "LEVEL_014_NAME": {
+    "tr": "Yer Ayır",
+    "en": "Save a Slot"
+  },
+  "LEVEL_014_LESSON": {
+    "tr": "Sol altta yıldızı beklet. Yukarıya geçişi aç.",
+    "en": "Hold the star at the lower left. Clear the way up."
+  },
+  "LEVEL_015_NAME": {
+    "tr": "İkiz Akıntı",
+    "en": "Twin Currents"
+  },
+  "LEVEL_015_LESSON": {
+    "tr": "İki halka bir köprüyü paylaşır. Kim nereye dönecek?",
+    "en": "Two loops share a bridge. Which way does each crate go?"
+  },
+  "LEVEL_016_NAME": {
+    "tr": "Üç Yön",
+    "en": "Three Ways"
+  },
+  "LEVEL_016_LESSON": {
+    "tr": "Üç çıkış var. Hangi iki yük sağa geçmeli?",
+    "en": "Three exits. Which two crates need to go right?"
+  },
+  "LEVEL_017_NAME": {
+    "tr": "Ters Akıntı",
+    "en": "Crosscurrent"
+  },
+  "LEVEL_017_LESSON": {
+    "tr": "Orta köprüden üç yük geçecek. Yıldıza yol bul.",
+    "en": "Three crates use the middle bridge. Find a path for the star."
+  },
+  "LEVEL_018_NAME": {
+    "tr": "Usta Kaptan",
+    "en": "Master Captain"
+  },
+  "LEVEL_018_LESSON": {
+    "tr": "En kısa yol için hangi köprüden sağa geçmeli?",
+    "en": "Which bridge gives the shortest route to the right?"
+  },
+  "LEVEL_019_NAME": {
+    "tr": "Önce Çapa",
+    "en": "Anchor First"
+  },
+  "LEVEL_019_LESSON": {
+    "tr": "Yıldız sırasını bekler. Gemi önce çapa istiyor.",
+    "en": "The star must wait. The ship wants the anchor first."
+  },
+  "LEVEL_020_NAME": {
+    "tr": "Bekleyen Yıldız",
+    "en": "Waiting Star"
+  },
+  "LEVEL_020_LESSON": {
+    "tr": "Yıldız beklerken de döner. Çapayı karşıya geçir.",
+    "en": "The star can turn as it waits. Bring the anchor across."
+  },
+  "LEVEL_021_NAME": {
+    "tr": "Üçlü Sipariş",
+    "en": "Order of Three"
+  },
+  "LEVEL_021_LESSON": {
+    "tr": "Balık girişi kapatıyor. İlk siparişe yer aç.",
+    "en": "The fish blocks the slot. Make room for the first order."
+  },
+  "LEVEL_022_NAME": {
+    "tr": "Yine Çapa",
+    "en": "Anchor Again"
+  },
+  "LEVEL_022_LESSON": {
+    "tr": "İki çapa arasında hangi yük teslim edilmeli?",
+    "en": "What goes between the two anchors?"
+  },
+  "LEVEL_023_NAME": {
+    "tr": "Yerel Teslimat",
+    "en": "Local Delivery"
+  },
+  "LEVEL_023_LESSON": {
+    "tr": "Kabuk burada kalacak. Sağdaki gemiye ne gidecek?",
+    "en": "The shell stays here. What goes to the ship on the right?"
+  },
+  "LEVEL_024_NAME": {
+    "tr": "Çifte Rıhtım",
+    "en": "Double Dock"
+  },
+  "LEVEL_024_LESSON": {
+    "tr": "Sağdaki iki gemiye aynı anda yük verebilir misin?",
+    "en": "Can you deliver to both ships on the right at once?"
+  },
+  "LEVEL_025_NAME": {
+    "tr": "Bekleme Cebi",
+    "en": "Holding Bay"
+  },
+  "LEVEL_025_LESSON": {
+    "tr": "Balığı köşede beklet. Sağ tarafa önce ne geçmeli?",
+    "en": "Hold the fish at the corner. What should go right first?"
+  },
+  "LEVEL_026_NAME": {
+    "tr": "İki Giriş",
+    "en": "Two Entrances"
+  },
+  "LEVEL_026_LESSON": {
+    "tr": "İki yol birleşiyor. Yıldız çapayı nerede beklesin?",
+    "en": "Two paths meet. Where can the star wait for the anchor?"
+  },
+  "LEVEL_027_NAME": {
+    "tr": "Ara Durak",
+    "en": "Stopover"
+  },
+  "LEVEL_027_LESSON": {
+    "tr": "Ortadaki kabuğu yollamadan iki listeye de bak.",
+    "en": "Check both lists before moving the shell in the middle."
+  },
+  "LEVEL_028_NAME": {
+    "tr": "Halka Hattı",
+    "en": "The Loop"
+  },
+  "LEVEL_028_LESSON": {
+    "tr": "Hangi yük yerinden ayrılırsa tam tur atar?",
+    "en": "Which crate would have to go all the way around if it left?"
+  },
+  "LEVEL_029_NAME": {
+    "tr": "Son Boşluk",
+    "en": "Last Space"
+  },
+  "LEVEL_029_LESSON": {
+    "tr": "İki gemi de çapa istiyor. Son boşluğu kime ayırmalı?",
+    "en": "Both ships want an anchor. Who needs the last slot?"
+  },
+  "LEVEL_030_NAME": {
+    "tr": "Uzak Yol",
+    "en": "Long Haul"
+  },
+  "LEVEL_030_LESSON": {
+    "tr": "İki gemi de çapa beklerken kabuğa kestirme bul.",
+    "en": "Both ships await anchors. Find a shortcut for the shell."
+  },
+  "LEVEL_031_NAME": {
+    "tr": "İki İskele",
+    "en": "Two Piers"
+  },
+  "LEVEL_031_LESSON": {
+    "tr": "Sağ altta tek boşluk var. Hangi yük önce gitmeli?",
+    "en": "One slot left at the bottom right. What goes first?"
+  },
+  "LEVEL_032_NAME": {
+    "tr": "İkiz Yıldızlar",
+    "en": "Twin Stars"
+  },
+  "LEVEL_032_LESSON": {
+    "tr": "İki gemi de yıldız istiyor. Hangisi üstte kalsın?",
+    "en": "Both ships want a star. Which star stays on top?"
+  },
+  "LEVEL_033_NAME": {
+    "tr": "Dar Boğaz",
+    "en": "Bottleneck"
+  },
+  "LEVEL_033_LESSON": {
+    "tr": "Alt gemiye bir çapa ayır. Üstte son boşluğu koru.",
+    "en": "Save an anchor for the lower ship. Keep a slot free up top."
+  },
+  "LEVEL_034_NAME": {
+    "tr": "Arka Kapı",
+    "en": "Back Door"
+  },
+  "LEVEL_034_LESSON": {
+    "tr": "İkinci kabuğu bekletmeden balığa kestirme bul.",
+    "en": "Take the fish the short way. Keep the second shell moving."
+  },
+  "LEVEL_035_NAME": {
+    "tr": "Kılavuz",
+    "en": "Harbor Pilot"
+  },
+  "LEVEL_035_LESSON": {
+    "tr": "Alta yalnız kabuk gider. İki balığı nerede ayırmalı?",
+    "en": "Only the shell goes down. Where should the fish split up?"
+  },
+  "LEVEL_036_NAME": {
+    "tr": "Üç İstikamet",
+    "en": "Three Courses"
+  },
+  "LEVEL_036_LESSON": {
+    "tr": "Üç listeyi de izle. Kabuğa en kısa yolu bul.",
+    "en": "Watch all three lists. Find the shortest path for the shell."
+  },
+  "LEVEL_037_NAME": {
+    "tr": "Çapraz İskele",
+    "en": "Crossing Paths"
+  },
+  "LEVEL_037_LESSON": {
+    "tr": "İki kıyıdan gelen yükleri gemilerine göre ayır.",
+    "en": "Sort the crates from both shores by ship."
+  },
+  "LEVEL_038_NAME": {
+    "tr": "Ortak İşaret",
+    "en": "Matching Signs"
+  },
+  "LEVEL_038_LESSON": {
+    "tr": "İki gemi de yıldız istiyor. Balık hangi kola ayrılmalı?",
+    "en": "Both ships want a star. Which path is for the fish?"
+  },
+  "LEVEL_039_NAME": {
+    "tr": "İki Çapa",
+    "en": "Two Anchors"
+  },
+  "LEVEL_039_LESSON": {
+    "tr": "İki çapa da sağ alta gidiyor. Balık nereye ayrılmalı?",
+    "en": "Both anchors go to the bottom right. Where does the fish go?"
+  },
+  "LEVEL_040_NAME": {
+    "tr": "Tıkanan Halka",
+    "en": "Blocked Loop"
+  },
+  "LEVEL_040_LESSON": {
+    "tr": "İki gemi de bekliyor. Halkayı dolaşmadan yer aç.",
+    "en": "Both ships are waiting. Make room without circling the loop."
+  },
+  "LEVEL_041_NAME": {
+    "tr": "Kısa Akıntı",
+    "en": "Short Drift"
+  },
+  "LEVEL_041_LESSON": {
+    "tr": "Balığın yolunu kısalt. Kabuğun önü açık kalsın.",
+    "en": "Shorten the route for the fish. Let the shell through."
+  },
+  "LEVEL_042_NAME": {
+    "tr": "Daralan Koy",
+    "en": "Narrow Bay"
+  },
+  "LEVEL_042_LESSON": {
+    "tr": "Son yuvaya hangi yük girerse iki gemi de bekler?",
+    "en": "Which crate in the last slot would leave both ships waiting?"
+  },
+  "LEVEL_043_NAME": {
+    "tr": "Akıntıdan Çık",
+    "en": "Break Away"
+  },
+  "LEVEL_043_LESSON": {
+    "tr": "Çapaları ayır. Alttaki gemiye ne zaman inmeli?",
+    "en": "Split the anchors up. When should you head down?"
+  },
+  "LEVEL_044_NAME": {
+    "tr": "Üç Rıhtım",
+    "en": "Three Docks"
+  },
+  "LEVEL_044_LESSON": {
+    "tr": "Üç kolun her birine ikişer yük ayır.",
+    "en": "Send two crates down each of the three paths."
+  },
+  "LEVEL_045_NAME": {
+    "tr": "Çifte Bekleyiş",
+    "en": "Two Ships Wait"
+  },
+  "LEVEL_045_LESSON": {
+    "tr": "İki gemi de önce çapa istiyor. Üste hangisi gitsin?",
+    "en": "Two ships want anchors first. Which anchor goes up?"
+  },
+  "LEVEL_046_NAME": {
+    "tr": "Kelebek",
+    "en": "Butterfly"
+  },
+  "LEVEL_046_LESSON": {
+    "tr": "Ortak köprüden sonra hangi yükler yukarı gitmeli?",
+    "en": "Which crates should go up after the shared bridge?"
+  },
+  "LEVEL_047_NAME": {
+    "tr": "Kör Kanal",
+    "en": "Blind Channel"
+  },
+  "LEVEL_047_LESSON": {
+    "tr": "Üst liman dolmadan önce sağa ne geçirebilirsin?",
+    "en": "What can you send right before the top port fills up?"
+  },
+  "LEVEL_048_NAME": {
+    "tr": "Çift Geçit",
+    "en": "Twin Passages"
+  },
+  "LEVEL_048_LESSON": {
+    "tr": "İki yıldız aynı limana giderse öteki gemi ne alır?",
+    "en": "If both stars go to one port, what does the other ship get?"
+  },
+  "LEVEL_049_NAME": {
+    "tr": "Uzun Dönemeç",
+    "en": "Long Bend"
+  },
+  "LEVEL_049_LESSON": {
+    "tr": "İki gemi beklerken tam tur atmaktan nasıl kaçınırsın?",
+    "en": "Two ships are waiting. Can you avoid a full loop?"
+  },
+  "LEVEL_050_NAME": {
+    "tr": "Yan Geçiş",
+    "en": "Side Passage"
+  },
+  "LEVEL_050_LESSON": {
+    "tr": "Kabuğu yanaştır. Çapaları farklı kıyılara ayır.",
+    "en": "Bring the shell to port. Send the anchors to separate shores."
+  },
+  "LEVEL_051_NAME": {
+    "tr": "Hazırda Bekle",
+    "en": "Stand By"
+  },
+  "LEVEL_051_LESSON": {
+    "tr": "Çapa alt limana giderken üstteki son boşluğu koru.",
+    "en": "As the anchor heads down, save the last slot up top."
+  },
+  "LEVEL_052_NAME": {
+    "tr": "Üçlü Vardiya",
+    "en": "Triple Shift"
+  },
+  "LEVEL_052_LESSON": {
+    "tr": "Üç gemi aynı platformda. Son boşluğu koru.",
+    "en": "Three ships share a platform. Keep the last slot clear."
+  },
+  "LEVEL_053_NAME": {
+    "tr": "Altıgen Rota",
+    "en": "Six Stops"
+  },
+  "LEVEL_053_LESSON": {
+    "tr": "Halkayı dolaşmadan kestirmeyi doğru yüklere ayır.",
+    "en": "Which crates can take a shortcut around the loop?"
+  },
+  "LEVEL_054_NAME": {
+    "tr": "Liman Ustası",
+    "en": "Harbor Master"
+  },
+  "LEVEL_054_LESSON": {
+    "tr": "Üç listeyi izle. Ortadaki kavşakta kim nereye gider?",
+    "en": "Watch all three lists. Who goes where at the junction?"
+  },
+  "LEVEL_055_NAME": {
+    "tr": "İki Kıyı",
+    "en": "Two Shores"
+  },
+  "LEVEL_055_LESSON": {
+    "tr": "Boşlukları koru. Çapa ve yıldız hangi gemilere gitsin?",
+    "en": "Save the open slots. Which ships need the anchor and star?"
+  },
+  "LEVEL_056_NAME": {
+    "tr": "Dolu Güverte",
+    "en": "Full Deck"
+  },
+  "LEVEL_056_LESSON": {
+    "tr": "Ortadaki dört yük birlikte döner. Balığa yol aç.",
+    "en": "Four crates turn together in the middle. Let the fish through."
+  },
+  "LEVEL_057_NAME": {
+    "tr": "Balık Geçidi",
+    "en": "Fish Passage"
+  },
+  "LEVEL_057_LESSON": {
+    "tr": "Yıldıza yer aç. Kabuğun alt köprüye yolu kalsın.",
+    "en": "Make room for the star. The shell needs the lower bridge."
+  },
+  "LEVEL_058_NAME": {
+    "tr": "Kıyıda Sıra",
+    "en": "Port Queue"
+  },
+  "LEVEL_058_LESSON": {
+    "tr": "Alttaki son yuvayı iki balıktan birine ayır.",
+    "en": "Save the last slot below for one of the two fish."
+  },
+  "LEVEL_059_NAME": {
+    "tr": "Çember Molası",
+    "en": "Loop Stop"
+  },
+  "LEVEL_059_LESSON": {
+    "tr": "Balığı üstte tut. Hangi çapa alt kıyıya gitmeli?",
+    "en": "Keep the fish up top. Which anchor goes down?"
+  },
+  "LEVEL_060_NAME": {
+    "tr": "Dar Basamak",
+    "en": "Tight Squeeze"
+  },
+  "LEVEL_060_LESSON": {
+    "tr": "Sağ ortada yer aç. Kabuğu sola yollayabilir misin?",
+    "en": "Clear a slot at center right. Can you send the shell left?"
+  },
+  "LEVEL_061_NAME": {
+    "tr": "Ayrık Ambar",
+    "en": "Split Hold"
+  },
+  "LEVEL_061_LESSON": {
+    "tr": "Orta gemiye kabuk ayır. Çapalar hangi kollara gitsin?",
+    "en": "Save a shell for the middle ship. Where do the anchors go?"
+  },
+  "LEVEL_062_NAME": {
+    "tr": "Çifte Kabuk",
+    "en": "Twin Shells"
+  },
+  "LEVEL_062_LESSON": {
+    "tr": "Sağ üstteki boşluğu koru. Önce hangi kabuk gitsin?",
+    "en": "Save the top right slot. Which shell should go first?"
+  },
+  "LEVEL_063_NAME": {
+    "tr": "Dönemeç",
+    "en": "The Bend"
+  },
+  "LEVEL_063_LESSON": {
+    "tr": "Üstteki çapayı sakla. Altta kabuğun önü açılsın.",
+    "en": "Save the upper anchor. Clear a path for the shell below."
+  },
+  "LEVEL_064_NAME": {
+    "tr": "Kuzey Rıhtımı",
+    "en": "North Dock"
+  },
+  "LEVEL_064_LESSON": {
+    "tr": "Üstte iki çapa gerek. Son yuvaya balık girerse ne olur?",
+    "en": "Two anchors go up. What if a fish takes the last slot?"
+  },
+  "LEVEL_065_NAME": {
+    "tr": "Yan Cep",
+    "en": "Side Bay"
+  },
+  "LEVEL_065_LESSON": {
+    "tr": "Alt cebe iki yük ayır. Balığı nerede tutmalı?",
+    "en": "Save two crates for the lower bay. Where can the fish wait?"
+  },
+  "LEVEL_066_NAME": {
+    "tr": "Merkez Kilidi",
+    "en": "Gridlock"
+  },
+  "LEVEL_066_LESSON": {
+    "tr": "Dolu kavşağı boşalt. Balığın üst yolu açık kalsın.",
+    "en": "Clear the junction. Keep the upper route open for the fish."
+  },
+  "LEVEL_067_NAME": {
+    "tr": "Bekleyen İkili",
+    "en": "Waiting Pair"
+  },
+  "LEVEL_067_LESSON": {
+    "tr": "İki gemide de yük bekliyor. Üstteki balığı koru.",
+    "en": "Crates wait at both ships. Keep the upper fish in place."
+  },
+  "LEVEL_068_NAME": {
+    "tr": "Yanaşma Sırası",
+    "en": "Docking Order"
+  },
+  "LEVEL_068_LESSON": {
+    "tr": "Soldaki girişleri aç. Balıklardan hangisi sağda kalsın?",
+    "en": "Clear the slots on the left. Which fish stays on the right?"
+  },
+  "LEVEL_069_NAME": {
+    "tr": "Çapa Payı",
+    "en": "One Each"
+  },
+  "LEVEL_069_LESSON": {
+    "tr": "Her gemi ikinci sırada çapa ister. Yıldız nereye dönsün?",
+    "en": "All three ships want anchors second. Where does the star go?"
+  },
+  "LEVEL_070_NAME": {
+    "tr": "Bir Tur Daha",
+    "en": "One More Turn"
+  },
+  "LEVEL_070_LESSON": {
+    "tr": "Sağ alttaki son boşluk kime ait? Çapaya geçit bırak.",
+    "en": "Who needs the last slot below? Leave a path for the anchor."
+  },
+  "LEVEL_071_NAME": {
+    "tr": "Üçlü Selam",
+    "en": "Triple Salute"
+  },
+  "LEVEL_071_LESSON": {
+    "tr": "Üç gemi tek dönüşte yük alabilir mi?",
+    "en": "Can you deliver to three ships in one turn?"
+  },
+  "LEVEL_072_NAME": {
+    "tr": "Aynı Başlangıç",
+    "en": "Same Start"
+  },
+  "LEVEL_072_LESSON": {
+    "tr": "Üstte iki çapa gerekli. Yıldızları yukarı yönlendir.",
+    "en": "Two anchors go up top. Guide the stars up too."
+  },
+  "LEVEL_073_NAME": {
+    "tr": "İlkinden Sonra",
+    "en": "Next in Line"
+  },
+  "LEVEL_073_LESSON": {
+    "tr": "İlk kabuktan sonra üç gemi de çapa bekler. Yer ayır.",
+    "en": "After the first shell, all three ships need anchors. Save room."
+  },
+  "LEVEL_074_NAME": {
+    "tr": "Çift Çift",
+    "en": "In Pairs"
+  },
+  "LEVEL_074_LESSON": {
+    "tr": "Her listede ilk iki yük aynı. Balıkları nerede ayırmalı?",
+    "en": "Each list starts with a pair. Where should the fish split up?"
+  },
+  "LEVEL_075_NAME": {
+    "tr": "Dış Akıntı",
+    "en": "Outer Current"
+  },
+  "LEVEL_075_LESSON": {
+    "tr": "Alttaki kabuk sağ üste hangi yoldan daha kısa gider?",
+    "en": "Find a shortcut to the top right for the shell below."
+  },
+  "LEVEL_076_NAME": {
+    "tr": "Geri Dönüş Yok",
+    "en": "No Return"
+  },
+  "LEVEL_076_LESSON": {
+    "tr": "Sağdaki balık yukarı mı, sola mı gitmeli?",
+    "en": "Should the fish on the right go up or left?"
+  },
+  "LEVEL_077_NAME": {
+    "tr": "Sarmaşık",
+    "en": "Tangle"
+  },
+  "LEVEL_077_LESSON": {
+    "tr": "Üstte iki kabuğa yol aç. Alttaki yıldızı ayır.",
+    "en": "Clear a path up for two shells. Save the lower star."
+  },
+  "LEVEL_078_NAME": {
+    "tr": "İnce Hat",
+    "en": "Fine Line"
+  },
+  "LEVEL_078_LESSON": {
+    "tr": "Üç geminin de son yükü hazır. İlk balık nereye gitsin?",
+    "en": "All three final crates are ready. Where does the first fish go?"
+  },
+  "LEVEL_079_NAME": {
+    "tr": "Dört Köşe",
+    "en": "Four Corners"
+  },
+  "LEVEL_079_LESSON": {
+    "tr": "Çapa ve kabuğun kestirmesi nerede? İki yıldızı ayır.",
+    "en": "Find a shortcut for the anchor and shell. Split up the stars."
+  },
+  "LEVEL_080_NAME": {
+    "tr": "Üst Geçit",
+    "en": "Upper Crossing"
+  },
+  "LEVEL_080_LESSON": {
+    "tr": "Balığı üstten dolaştırma. Yıldızın yolunu aç.",
+    "en": "Avoid the upper detour for the fish. Let the star through."
+  },
+  "LEVEL_081_NAME": {
+    "tr": "Beş Köprü",
+    "en": "Five Bridges"
+  },
+  "LEVEL_081_LESSON": {
+    "tr": "Hangi yükü beş köprüden dolaşmadan gönderebilirsin?",
+    "en": "Which crate can skip the five-bridge detour?"
+  },
+  "LEVEL_082_NAME": {
+    "tr": "Kıyı Yolu",
+    "en": "Coastal Route"
+  },
+  "LEVEL_082_LESSON": {
+    "tr": "Üstteki gemiye hangi yük alttan dolaşmadan varır?",
+    "en": "Which crate can reach the top ship without going down?"
+  },
+  "LEVEL_083_NAME": {
+    "tr": "Dış Hat",
+    "en": "Outer Route"
+  },
+  "LEVEL_083_LESSON": {
+    "tr": "Çapayı tek köprüden mi geçirirsin, kıyıyı mı dolanırsın?",
+    "en": "Should the anchor cross one bridge or circle the shore?"
+  },
+  "LEVEL_084_NAME": {
+    "tr": "Kabuk Koyu",
+    "en": "Shell Bay"
+  },
+  "LEVEL_084_LESSON": {
+    "tr": "Kabuk en alta gidecek. Hangi kol oraya uzanır?",
+    "en": "The shell goes to the bottom. Which path reaches it?"
+  },
+  "LEVEL_085_NAME": {
+    "tr": "Üç Koldan",
+    "en": "Three Paths"
+  },
+  "LEVEL_085_LESSON": {
+    "tr": "Üç çıkışlı kavşakta balığı hangi köprüye çevirmeli?",
+    "en": "Three exits at the junction. Which bridge is for the fish?"
+  },
+  "LEVEL_086_NAME": {
+    "tr": "Ada Turu",
+    "en": "Island Tour"
+  },
+  "LEVEL_086_LESSON": {
+    "tr": "Çapa kendi kıyısına, yıldız alt kola gidecek.",
+    "en": "The anchor stays here. The star takes the lower path."
+  },
+  "LEVEL_087_NAME": {
+    "tr": "Son Kavşak",
+    "en": "Last Junction"
+  },
+  "LEVEL_087_LESSON": {
+    "tr": "Yıldız sağ üste gidecek. Sola giderse dönebilir mi?",
+    "en": "The star goes to the top right. Can it return if it goes left?"
+  },
+  "LEVEL_088_NAME": {
+    "tr": "Dar Giriş",
+    "en": "Tight Entrance"
+  },
+  "LEVEL_088_LESSON": {
+    "tr": "Alt limanda tek yer kaldı. Balık mı önce geçer, yıldız mı?",
+    "en": "One slot left at the lower port. Fish or star first?"
+  },
+  "LEVEL_089_NAME": {
+    "tr": "İç Hat",
+    "en": "Inside Route"
+  },
+  "LEVEL_089_LESSON": {
+    "tr": "Kabuğa orta köprü mü, alt kıyı mı daha kısa?",
+    "en": "Which way is shorter for the shell, the bridge or the shore?"
+  },
+  "LEVEL_090_NAME": {
+    "tr": "Dönüş Akıntısı",
+    "en": "Return Current"
+  },
+  "LEVEL_090_LESSON": {
+    "tr": "Hangi yük üst halkaya gitsin, hangisi ortada kalsın?",
+    "en": "What goes to the upper loop? What stays in the middle?"
+  },
+  "LEVEL_091_NAME": {
+    "tr": "Tek Rıhtım",
+    "en": "Single Dock"
+  },
+  "LEVEL_091_LESSON": {
+    "tr": "İki gemi aynı kıyıda. Son boşluğu balığa mı ayırmalı?",
+    "en": "Two ships, one shore. Should the fish take the last slot?"
+  },
+  "LEVEL_092_NAME": {
+    "tr": "Üç Balık",
+    "en": "Three Fish"
+  },
+  "LEVEL_092_LESSON": {
+    "tr": "Sağda iki gemiye balık gerek. Üste kaç tane ayırmalı?",
+    "en": "Both ships on the right need fish. How many go up?"
+  },
+  "LEVEL_093_NAME": {
+    "tr": "Ters Köşe",
+    "en": "Tricky Corner"
+  },
+  "LEVEL_093_LESSON": {
+    "tr": "İlk yıldızı ya da balığı üst gemilere nasıl çıkarırsın?",
+    "en": "How can the first star or fish reach the ships up top?"
+  },
+  "LEVEL_094_NAME": {
+    "tr": "Alt Çember",
+    "en": "Lower Loop"
+  },
+  "LEVEL_094_LESSON": {
+    "tr": "Kabuk erken inerse alt halkayı kim fazladan dolaşır?",
+    "en": "If the shell goes down early, who must circle the lower loop?"
+  },
+  "LEVEL_095_NAME": {
+    "tr": "Üç İskele",
+    "en": "Three Piers"
+  },
+  "LEVEL_095_LESSON": {
+    "tr": "Üç kollu kavşak dolu. Balık hangi çıkışı kullanmalı?",
+    "en": "Three paths, one full junction. Where can the fish go?"
+  },
+  "LEVEL_096_NAME": {
+    "tr": "Bir Çapa Önce",
+    "en": "Anchor Ahead"
+  },
+  "LEVEL_096_LESSON": {
+    "tr": "İki gemi önce çapa bekler. İkinci kabuk nerede dursun?",
+    "en": "Two ships want anchors first. Where can the next shell wait?"
+  },
+  "LEVEL_097_NAME": {
+    "tr": "Balıkçı Koyu",
+    "en": "Fishing Cove"
+  },
+  "LEVEL_097_LESSON": {
+    "tr": "Sağ alttaki iki balık da gerekli. Koydan kim ayrılabilir?",
+    "en": "Both fish at the bottom right are needed. Who can leave?"
+  },
+  "LEVEL_098_NAME": {
+    "tr": "İki Cephe",
+    "en": "Two Fronts"
+  },
+  "LEVEL_098_LESSON": {
+    "tr": "Üstteki yıldızları bir arada tut. Kabuklar nerede buluşur?",
+    "en": "Keep the upper stars together. Where do the shells meet?"
+  },
+  "LEVEL_099_NAME": {
+    "tr": "Dolu Ambar",
+    "en": "Full Hold"
+  },
+  "LEVEL_099_LESSON": {
+    "tr": "Balık sağa geçerse hangi yük geri dönmek zorunda?",
+    "en": "If the fish goes right, which crate must come back?"
+  },
+  "LEVEL_100_NAME": {
+    "tr": "Açık Deniz",
+    "en": "Open Sea"
+  },
+  "LEVEL_100_LESSON": {
+    "tr": "Orta geçiş yıldızların yolunu kısaltır mı?",
+    "en": "Is the middle path a shortcut for the stars?"
+  },
+  "LEVEL_101_NAME": {
+    "tr": "Kapalı Havuz",
+    "en": "Closed Basin"
+  },
+  "LEVEL_101_LESSON": {
+    "tr": "İlk çapa gelmeden yıldızı yukarı çıkarırsan ne olur?",
+    "en": "What if the star goes up before the first anchor arrives?"
+  },
+  "LEVEL_102_NAME": {
+    "tr": "Giden Gelmez",
+    "en": "One Way Out"
+  },
+  "LEVEL_102_LESSON": {
+    "tr": "Üst gemiler için balık ayır. Hangisi yukarı çıkmalı?",
+    "en": "Save fish for the top ships. Which one goes up?"
+  },
+  "LEVEL_103_NAME": {
+    "tr": "İkinci Vardiya",
+    "en": "Second Shift"
+  },
+  "LEVEL_103_LESSON": {
+    "tr": "İlk yıldızdan sonra kabuk üst gemiye nasıl ulaşır?",
+    "en": "After the first star, how can the shell reach the top ship?"
+  },
+  "LEVEL_104_NAME": {
+    "tr": "Üç Çapa",
+    "en": "Three Anchors"
+  },
+  "LEVEL_104_LESSON": {
+    "tr": "Sağdaki balığı beklet. Çapalar hangi kıyıdan insin?",
+    "en": "Hold the fish on the right. Which way for the anchors?"
+  },
+  "LEVEL_105_NAME": {
+    "tr": "Çifte Akıntı",
+    "en": "Two Currents"
+  },
+  "LEVEL_105_LESSON": {
+    "tr": "Her gemiye bir yıldız gerek. Balık hangi halkada kalsın?",
+    "en": "Each ship needs a star. Which loop should the fish stay in?"
+  },
+  "LEVEL_106_NAME": {
+    "tr": "Çifte Başlangıç",
+    "en": "Double Start"
+  },
+  "LEVEL_106_LESSON": {
+    "tr": "Tek dönüşte iki yük teslim et. Kalan çapa nereye gitsin?",
+    "en": "Make two deliveries in one turn. Where does the last anchor go?"
+  },
+  "LEVEL_107_NAME": {
+    "tr": "Fener Nöbeti",
+    "en": "Beacon Watch"
+  },
+  "LEVEL_107_LESSON": {
+    "tr": "Balık alttan geliyor. Üstteki son yeri kabuk mu almalı?",
+    "en": "A fish is on its way up. Should the shell take the last slot?"
+  },
+  "LEVEL_108_NAME": {
+    "tr": "Büyük Buluşma",
+    "en": "Grand Reunion"
+  },
+  "LEVEL_108_LESSON": {
+    "tr": "Her gemiye bir çapa gerek. Kavşakta balığa bir yol seç.",
+    "en": "Each ship needs an anchor. Pick a path for the fish."
+  },
+  "REPAIR_1_NAME": {
+    "tr": "İskele tahtalarını onar",
+    "en": "Mend the pier planks"
+  },
+  "REPAIR_1_DESC": {
+    "tr": "Kırık tahtaların yerini yenileri alır.",
+    "en": "New planks fill the gaps in the pier."
+  },
+  "REPAIR_2_NAME": {
+    "tr": "İskele korkuluklarını tamamla",
+    "en": "Add pier railings"
+  },
+  "REPAIR_2_DESC": {
+    "tr": "Direk ve halatlarla iskele çevrilir.",
+    "en": "Posts and ropes line the pier."
+  },
+  "REPAIR_3_NAME": {
+    "tr": "Bağlama alanını ve tabelayı yenile",
+    "en": "Restore the berth and sign"
+  },
+  "REPAIR_3_DESC": {
+    "tr": "Tekne yanaşır, liman tabelası asılır.",
+    "en": "A boat docks and a new sign goes up."
+  },
+  "REPAIR_4_NAME": {
+    "tr": "Yük alanını temizle ve zemini düzenle",
+    "en": "Clear and pave the cargo yard"
+  },
+  "REPAIR_4_DESC": {
+    "tr": "Enkaz kalkar, zemin yenilenir.",
+    "en": "New flooring replaces the debris."
+  },
+  "REPAIR_5_NAME": {
+    "tr": "Rafları ve yük yerlerini kur",
+    "en": "Build shelves and cargo bays"
+  },
+  "REPAIR_5_DESC": {
+    "tr": "Yükler raflara yerleşir.",
+    "en": "Crates line the new shelves."
+  },
+  "REPAIR_6_NAME": {
+    "tr": "Sundurmayı tamamla",
+    "en": "Finish the canopy"
+  },
+  "REPAIR_6_DESC": {
+    "tr": "Çizgili çatı yüklere gölge verir.",
+    "en": "A striped roof shades the cargo."
+  },
+  "REPAIR_7_NAME": {
+    "tr": "Deniz fenerinin temelini onar",
+    "en": "Rebuild the lighthouse base"
+  },
+  "REPAIR_7_DESC": {
+    "tr": "Sağlam taşlar temeli güçlendirir.",
+    "en": "Stonework reinforces the base."
+  },
+  "REPAIR_8_NAME": {
+    "tr": "Fener kulesini yenile",
+    "en": "Restore the tower"
+  },
+  "REPAIR_8_DESC": {
+    "tr": "Kırmızı beyaz kule yeniden yükselir.",
+    "en": "The red and white tower stands tall."
+  },
+  "REPAIR_9_NAME": {
+    "tr": "Fener ışığını çalıştır",
+    "en": "Light the beacon"
+  },
+  "REPAIR_9_DESC": {
+    "tr": "Fener gemilere yol gösterir.",
+    "en": "The beacon guides ships home."
+  },
+  "REPAIR_10_NAME": {
+    "tr": "Şamandıra hattı",
+    "en": "Buoy line"
+  },
+  "REPAIR_10_DESC": {
+    "tr": "Şamandıralar geçidi işaretler.",
+    "en": "Buoys mark the channel."
+  },
+  "REPAIR_11_NAME": {
+    "tr": "Kıyı aydınlatması",
+    "en": "Shore lights"
+  },
+  "REPAIR_11_DESC": {
+    "tr": "Kıyıda sıcak ışıklar yanar.",
+    "en": "Warm lights line the shore."
+  },
+  "REPAIR_12_NAME": {
+    "tr": "Küçük seyir alanı",
+    "en": "Little lookout"
+  },
+  "REPAIR_12_DESC": {
+    "tr": "Koydan gemileri izle.",
+    "en": "Watch ships from the bay."
+  },
+  "LEVEL_109_NAME": {
+    "tr": "Dolu Çatal",
+    "en": "Fork in the Pier"
+  },
+  "LEVEL_109_LESSON": {
+    "tr": "Balık ve kabuk hangi kollardan geçer?",
+    "en": "Which exits take the fish and the shell?"
+  },
+  "LEVEL_110_NAME": {
+    "tr": "Gelgit Cebi",
+    "en": "Tidal Pool"
+  },
+  "LEVEL_110_LESSON": {
+    "tr": "Sol üstteki son yeri hangi yük açar?",
+    "en": "What can free the top left dock?"
+  },
+  "LEVEL_111_NAME": {
+    "tr": "Köprü Altı",
+    "en": "Under the Bridge"
+  },
+  "LEVEL_111_LESSON": {
+    "tr": "İki kabuk aynı köprüden geçecek.",
+    "en": "Both shells need the same bridge."
+  },
+  "LEVEL_112_NAME": {
+    "tr": "İlk Misafir",
+    "en": "First Arrival"
+  },
+  "LEVEL_112_LESSON": {
+    "tr": "Aşağıda son yuvayı kim kullanmalı?",
+    "en": "Who should get the last slot below?"
+  },
+  "LEVEL_113_NAME": {
+    "tr": "Koyda Kal",
+    "en": "Stay in the Bay"
+  },
+  "LEVEL_113_LESSON": {
+    "tr": "Balığı adanın çevresinde dolaştırmalı mı?",
+    "en": "Does the fish need a trip around the island?"
+  },
+  "LEVEL_114_NAME": {
+    "tr": "Üçüncü Yük",
+    "en": "Third Crate"
+  },
+  "LEVEL_114_LESSON": {
+    "tr": "Çapa beklerken iki balığa da yol bul.",
+    "en": "Route both fish while the anchor waits."
+  },
+  "LEVEL_115_NAME": {
+    "tr": "Kuzey Cebi",
+    "en": "North Haven"
+  },
+  "LEVEL_115_LESSON": {
+    "tr": "Sağ üste bir balık daha sığar mı?",
+    "en": "Can the top right dock take one more fish?"
+  },
+  "LEVEL_116_NAME": {
+    "tr": "İki Ambar",
+    "en": "Two Holds"
+  },
+  "LEVEL_116_LESSON": {
+    "tr": "Dolu iki platform arasında geçiş nasıl açılır?",
+    "en": "How can you link the two full platforms?"
+  },
+  "LEVEL_117_NAME": {
+    "tr": "Çıkış Bileti",
+    "en": "Way Back Out"
+  },
+  "LEVEL_117_LESSON": {
+    "tr": "Balık son yeri alırsa kim tur atar?",
+    "en": "Who goes around if the fish takes the last slot?"
+  },
+  "LEVEL_118_NAME": {
+    "tr": "Geçici Yer",
+    "en": "Brief Stop"
+  },
+  "LEVEL_118_LESSON": {
+    "tr": "İkinci kabuğa yer aç. Yıldız hangi yöne gider?",
+    "en": "Make room for a shell. Where does the star go?"
+  },
+  "LEVEL_119_NAME": {
+    "tr": "Çift Nöbet",
+    "en": "Two Lookouts"
+  },
+  "LEVEL_119_LESSON": {
+    "tr": "İki gemi de önce balık istiyor.",
+    "en": "Both ships want fish first."
+  },
+  "LEVEL_120_NAME": {
+    "tr": "İç Körfez",
+    "en": "Inner Gulf"
+  },
+  "LEVEL_120_LESSON": {
+    "tr": "Kabuğu yukarı çıkarmadan alt rotaya bak.",
+    "en": "Check the lower route before sending a shell up."
+  },
+  "LEVEL_121_NAME": {
+    "tr": "İki Uç",
+    "en": "Both Ends"
+  },
+  "LEVEL_121_LESSON": {
+    "tr": "Yıldız sol gemiye nasıl iner?",
+    "en": "How can the star reach the left ship?"
+  },
+  "LEVEL_122_NAME": {
+    "tr": "Omuz Omuza",
+    "en": "Side by Side"
+  },
+  "LEVEL_122_LESSON": {
+    "tr": "İki geminin ikinci siparişi de kabuk.",
+    "en": "Both ships want a shell next."
+  },
+  "LEVEL_123_NAME": {
+    "tr": "İki Kez Yıldız",
+    "en": "Split the Stars"
+  },
+  "LEVEL_123_LESSON": {
+    "tr": "Yıldızlardan hangisi üstte kalmalı?",
+    "en": "Which star stays at the top?"
+  },
+  "LEVEL_124_NAME": {
+    "tr": "Üstte Bir Yer",
+    "en": "One Spot Left"
+  },
+  "LEVEL_124_LESSON": {
+    "tr": "Sol koldaki yıldızın zamanı geldi mi?",
+    "en": "Is it time for the star on the left?"
+  },
+  "LEVEL_125_NAME": {
+    "tr": "Akşam Avı",
+    "en": "Evening Catch"
+  },
+  "LEVEL_125_LESSON": {
+    "tr": "Balıkçı iki balığı da alacak.",
+    "en": "The fishing boat needs both fish."
+  },
+  "LEVEL_126_NAME": {
+    "tr": "Kabuk Payı",
+    "en": "Shell Share"
+  },
+  "LEVEL_126_LESSON": {
+    "tr": "Üç geminin her biri bir kabuk bekliyor.",
+    "en": "Each ship needs one shell."
+  },
+  "LEVEL_127_NAME": {
+    "tr": "Kayıp Halat",
+    "en": "Loose Line"
+  },
+  "LEVEL_127_LESSON": {
+    "tr": "Soldaki son yeri yıldız mı almalı?",
+    "en": "Should the star take the last slot on the left?"
+  },
+  "LEVEL_128_NAME": {
+    "tr": "Kuzey Çifti",
+    "en": "Northern Pair"
+  },
+  "LEVEL_128_LESSON": {
+    "tr": "Üstte iki gemi var. Hangi yük yolda?",
+    "en": "Two ships up top. Which crate is on its way?"
+  },
+  "LEVEL_129_NAME": {
+    "tr": "Yavaş Çember",
+    "en": "Easy Circle"
+  },
+  "LEVEL_129_LESSON": {
+    "tr": "Yıldız gelirken kabuk nerede beklesin?",
+    "en": "Where can the shell wait for the star?"
+  },
+  "LEVEL_130_NAME": {
+    "tr": "Yukarı Aşağı",
+    "en": "High and Low"
+  },
+  "LEVEL_130_LESSON": {
+    "tr": "İki yıldız hangi kıyıda buluşur?",
+    "en": "Which shore gets two stars?"
+  },
+  "LEVEL_131_NAME": {
+    "tr": "Ortak Selam",
+    "en": "Twin Signals"
+  },
+  "LEVEL_131_LESSON": {
+    "tr": "İki ilk yükü tek dönüşte verebilir misin?",
+    "en": "Can one turn deliver both first orders?"
+  },
+  "LEVEL_132_NAME": {
+    "tr": "Kabuğu Bekle",
+    "en": "Shell Watch"
+  },
+  "LEVEL_132_LESSON": {
+    "tr": "İki gemi de önce kabuk istiyor.",
+    "en": "Both ships need a shell first."
+  },
+  "LEVEL_133_NAME": {
+    "tr": "Kısa İskele",
+    "en": "Short Pier"
+  },
+  "LEVEL_133_LESSON": {
+    "tr": "Balık bir köprüden mi geçsin, üç mü?",
+    "en": "Can the fish cross one bridge instead of three?"
+  },
+  "LEVEL_134_NAME": {
+    "tr": "Kıyı Merdiveni",
+    "en": "Coastal Steps"
+  },
+  "LEVEL_134_LESSON": {
+    "tr": "Kabuğu doğrudan yukarı alabilir misin?",
+    "en": "Can the shell go straight up?"
+  },
+  "LEVEL_135_NAME": {
+    "tr": "Ortadan Geç",
+    "en": "Down the Middle"
+  },
+  "LEVEL_135_LESSON": {
+    "tr": "Çapanın köprü sayısını nasıl azaltırsın?",
+    "en": "Can the anchor cross fewer bridges?"
+  },
+  "LEVEL_136_NAME": {
+    "tr": "Beş Köşede",
+    "en": "Scenic Route"
+  },
+  "LEVEL_136_LESSON": {
+    "tr": "Yıldız karşıya üstten dolanmadan geçer mi?",
+    "en": "Can the star skip the long way around?"
+  },
+  "LEVEL_137_NAME": {
+    "tr": "Yıldız Burnu",
+    "en": "Star Point"
+  },
+  "LEVEL_137_LESSON": {
+    "tr": "Üst yıldız için kısa çıkış hangisi?",
+    "en": "Which way gets the star up faster?"
+  },
+  "LEVEL_138_NAME": {
+    "tr": "Yerinde Kalsın",
+    "en": "Stay Awhile"
+  },
+  "LEVEL_138_LESSON": {
+    "tr": "İki yıldız gelene dek kabuk nereye gitsin?",
+    "en": "Where can the shell wait for both stars?"
+  },
+  "LEVEL_139_NAME": {
+    "tr": "Kısa Tur",
+    "en": "Quick Lap"
+  },
+  "LEVEL_139_LESSON": {
+    "tr": "Çapayı bekleyen gemi çok yakın.",
+    "en": "The ship waiting for the anchor is close."
+  },
+  "LEVEL_140_NAME": {
+    "tr": "Üç Güzergâh",
+    "en": "Three Routes"
+  },
+  "LEVEL_140_LESSON": {
+    "tr": "Çapayı en kısa yoldan karşıya geçir.",
+    "en": "Find the shortest crossing for the anchor."
+  },
+  "LEVEL_141_NAME": {
+    "tr": "İkiz Halkalar",
+    "en": "Twin Loops"
+  },
+  "LEVEL_141_LESSON": {
+    "tr": "Üstteki çapa için alt halka gerekli mi?",
+    "en": "Does the top anchor need the lower loop?"
+  },
+  "LEVEL_142_NAME": {
+    "tr": "Altı Durak",
+    "en": "Six Landings"
+  },
+  "LEVEL_142_LESSON": {
+    "tr": "Çapa bir tur atmadan teslim olabilir mi?",
+    "en": "Can the anchor skip a full lap?"
+  },
+  "LEVEL_143_NAME": {
+    "tr": "Geniş Yay",
+    "en": "Wide Arc"
+  },
+  "LEVEL_143_LESSON": {
+    "tr": "Sağdaki yıldız sola dönerse yol uzar mı?",
+    "en": "Is it farther if the right star goes left?"
+  },
+  "LEVEL_144_NAME": {
+    "tr": "Son Bilet",
+    "en": "Last Ticket"
+  },
+  "LEVEL_144_LESSON": {
+    "tr": "Sol üstteki son yeri balığa ayırmalı mı?",
+    "en": "Save the last top left slot for a fish?"
+  },
+  "LEVEL_145_NAME": {
+    "tr": "Sabah Seferi",
+    "en": "Morning Run"
+  },
+  "LEVEL_145_LESSON": {
+    "tr": "Üst gemiler birlikte yük alabilir mi?",
+    "en": "Can both ships at the top take a crate at once?"
+  },
+  "LEVEL_146_NAME": {
+    "tr": "Çapa Yatağı",
+    "en": "Anchor Bed"
+  },
+  "LEVEL_146_LESSON": {
+    "tr": "İki çapa da aynı gemide kalmalı.",
+    "en": "Both anchors belong to the same ship."
+  },
+  "LEVEL_147_NAME": {
+    "tr": "Ara Liman",
+    "en": "Port of Call"
+  },
+  "LEVEL_147_LESSON": {
+    "tr": "Üstteki çapayı aşağı indirirsen geri gelir mi?",
+    "en": "Can the upper anchor come back if it goes down?"
+  },
+  "LEVEL_148_NAME": {
+    "tr": "Yıldız Takımı",
+    "en": "Constellation"
+  },
+  "LEVEL_148_LESSON": {
+    "tr": "Üç yıldızdan hangisi sağ üste gider?",
+    "en": "Which star is bound for the top right?"
+  },
+  "LEVEL_149_NAME": {
+    "tr": "Kapanan Kapı",
+    "en": "Closing Gate"
+  },
+  "LEVEL_149_LESSON": {
+    "tr": "Sağ alt köşede ilk kabuğun yeri var mı?",
+    "en": "Is there room for a shell at the bottom right?"
+  },
+  "LEVEL_150_NAME": {
+    "tr": "Aynı Suda",
+    "en": "Same Waters"
+  },
+  "LEVEL_150_LESSON": {
+    "tr": "Sağdaki iki kabuk yer değiştirmeli mi?",
+    "en": "Should the two shells on the right trade places?"
+  },
+  "LEVEL_151_NAME": {
+    "tr": "Dışarıdan Bak",
+    "en": "Outer Bend"
+  },
+  "LEVEL_151_LESSON": {
+    "tr": "Kabuğa sol kıyıdan gitmek yol kazandırır mı?",
+    "en": "Is the left shore a shortcut for the shell?"
+  },
+  "LEVEL_152_NAME": {
+    "tr": "Üstteki Yol",
+    "en": "High Road"
+  },
+  "LEVEL_152_LESSON": {
+    "tr": "Üstteki kabuğa doğru inişi seç.",
+    "en": "Find a way down for the shell at the top."
+  },
+  "LEVEL_153_NAME": {
+    "tr": "Uzun Gece",
+    "en": "Long Night"
+  },
+  "LEVEL_153_LESSON": {
+    "tr": "Sol üstteki kabuk adayı dolaşmalı mı?",
+    "en": "Should the top left shell circle the island?"
+  },
+  "LEVEL_154_NAME": {
+    "tr": "Sığ Koy",
+    "en": "Shallow Cove"
+  },
+  "LEVEL_154_LESSON": {
+    "tr": "Üstte son boşluğu balık mı almalı?",
+    "en": "Should a fish take the last slot up top?"
+  },
+  "LEVEL_155_NAME": {
+    "tr": "Çapa Molası",
+    "en": "Anchor Break"
+  },
+  "LEVEL_155_LESSON": {
+    "tr": "Alt çapa gidince üstteki yıldızı kontrol et.",
+    "en": "After the lower anchor leaves, check the star above."
+  },
+  "LEVEL_156_NAME": {
+    "tr": "Kesişen Rotalar",
+    "en": "Crossing Routes"
+  },
+  "LEVEL_156_LESSON": {
+    "tr": "Hangi çapa alt gemiye daha yakın?",
+    "en": "Which anchor is closer to the lower ship?"
+  },
+  "LEVEL_157_NAME": {
+    "tr": "Kaptan Selamı",
+    "en": "Captain’s Salute"
+  },
+  "LEVEL_157_LESSON": {
+    "tr": "İki gemi kalkışta birden yük alabilir.",
+    "en": "Two ships can take cargo on the first turn."
+  },
+  "LEVEL_158_NAME": {
+    "tr": "İki Demir Yeri",
+    "en": "Two Anchorages"
+  },
+  "LEVEL_158_LESSON": {
+    "tr": "İki çapanın hangisi yukarı gitmeli?",
+    "en": "Which anchor needs to go up?"
+  },
+  "LEVEL_159_NAME": {
+    "tr": "Sessiz Fener",
+    "en": "Quiet Beacon"
+  },
+  "LEVEL_159_LESSON": {
+    "tr": "Alt kabuk gidince üstte kime yer açmalı?",
+    "en": "Who gets the last spot after the lower shell leaves?"
+  },
+  "LEVEL_160_NAME": {
+    "tr": "Son Mola",
+    "en": "Last Stop"
+  },
+  "LEVEL_160_LESSON": {
+    "tr": "Kabuk tek. Hangi köprüye bakmalı?",
+    "en": "There is one shell. Which bridge does it need?"
+  },
+  "LEVEL_161_NAME": {
+    "tr": "Fener Turu",
+    "en": "Beacon Circuit"
+  },
+  "LEVEL_161_LESSON": {
+    "tr": "Tek kabuğu yıldız gelene dek nerede tutarsın?",
+    "en": "Where can the shell wait for the star?"
+  },
+  "LEVEL_162_NAME": {
+    "tr": "Liman Bayramı",
+    "en": "Harbor Day"
+  },
+  "LEVEL_162_LESSON": {
+    "tr": "Dolu kavşakta balığa kısa yolu bul.",
+    "en": "Find a short trip for the fish at the full junction."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "godot": "4.7.2.stable",
+  "abi": "armv7/arm64/x86_64",
+  "plugins": {
+    "GodotGooglePlayBilling-debug.aar": "f7f8f3f1c8099e58127332c8c27f353a7eea079e749682d2ebd83d1bd4bd6f3d",
+    "poing-godot-admob-ads-debug.aar": "fac3128d6e64b59666b1bac3097952bbbde2f1b1573656cd51b9f64f745edd79",
+    "poing-godot-admob-core-debug.aar": "f78a4075635d4d3f27d7de66d350fb77c16f21e60e24ceee702c80efe5b96e29"
+  },
+  "origins": {
+    "https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/android-template-v4.7.2.zip": "f7fdf644d50c0e231d8f02ae044057e489d0bcafcf50e908a4858477e7ee05ee",
+    "https://github.com/godotengine/godot-google-play-billing/releases/download/3.3.0/godot-google-play-billing.zip": "20d75623d6f337f08d8283c83098b73678d5f575e39247af5a8eb80588b18568"
+  },
+  "pinned": [
+    "com.android.billingclient:billing-ktx:9.1.0",
+    "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.4.0",
+    "com.google.android.ump:user-messaging-platform:4.0.0",
+    "androidx.constraintlayout:constraintlayout:2.2.0"
+  ]
+}

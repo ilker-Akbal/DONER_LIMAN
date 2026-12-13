@@ -1,0 +1,14 @@
+[
+  {"id":1, "name":"İskele tahtalarını onar", "cost":3},
+  {"id":2, "name":"İskele korkuluklarını tamamla", "cost":6},
+  {"id":3, "name":"Bağlama alanını ve tabelayı yenile", "cost":9},
+  {"id":4, "name":"Yük alanını temizle ve zemini düzenle", "cost":12},
+  {"id":5, "name":"Rafları ve yük yerlerini kur", "cost":12},
+  {"id":6, "name":"Sundurmayı tamamla", "cost":15},
+  {"id":7, "name":"Deniz fenerinin temelini onar", "cost":15},
+  {"id":8, "name":"Fener kulesini yenile", "cost":18},
+  {"id":9, "name":"Fener ışığını çalıştır", "cost":18},
+  {"id":10, "name":"Şamandıra hattı", "cost":18},
+  {"id":11, "name":"Kıyı aydınlatması", "cost":18},
+  {"id":12, "name":"Küçük seyir alanı", "cost":18}
+]
