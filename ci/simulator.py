@@ -48,9 +48,6 @@ def launch(udid, folder, phase):
 
 
 def drive(udid, folder, result):
-    data = Path(sim("get_app_container", udid, BUNDLE, "data"))
-    if not data.is_absolute() or not data.is_dir():
-        raise RuntimeError("No simulator app data container")
     events = None
     cursor = 0
     phase = "play"
@@ -59,8 +56,18 @@ def drive(udid, folder, result):
     launched = False
     app = launch(udid, folder, phase)
     deadline = time.monotonic() + 300
-    progress_limit = time.monotonic() + 75
+    progress_limit = time.monotonic() + 90
     try:
+        # A fresh simulator can finish creating the data container at first launch.
+        data = None
+        for _ in range(20):
+            candidate = Path(sim("get_app_container", udid, BUNDLE, "data", check=False))
+            if candidate.is_absolute() and candidate.is_dir():
+                data = candidate
+                break
+            time.sleep(.5)
+        if data is None:
+            raise RuntimeError("No simulator app data container after launch")
         while time.monotonic() < min(deadline, progress_limit):
             time.sleep(.16)
             if events is None:
@@ -90,7 +97,16 @@ def drive(udid, folder, result):
                 elif event == "shot":
                     if name not in SCREENS or name in seen:
                         raise RuntimeError("Unexpected screenshot: " + str(name))
-                    result["screenshots"].append(capture(udid, folder, name))
+                    shot = capture(udid, folder, name)
+                    previous = result["screenshots"]
+                    # Adjacent shots always represent different screens. A slow
+                    # compositor or a system prompt may obscure the actual game.
+                    if previous and shot["sha256"] == previous[-1]["sha256"]:
+                        time.sleep(1)
+                        shot = capture(udid, folder, name)
+                        if shot["sha256"] == previous[-1]["sha256"]:
+                            raise RuntimeError("Screen did not change: " + name)
+                    previous.append(shot)
                     seen.add(name)
                     events.with_name("qa-ack.txt").write_text(name, encoding="utf8")
                 elif event == "background":
@@ -114,6 +130,12 @@ def drive(udid, folder, result):
                     result["backgroundResume"] = foreground
                     return
         raise TimeoutError(f"No scenario completion, last phase {phase}, {cursor} events")
+    except Exception:
+        try:
+            sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=12, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        raise
     finally:
         if app.poll() is None:
             sim("terminate", udid, BUNDLE, timeout=20, check=False)
@@ -148,6 +170,15 @@ def run_device(model, app, out, result):
         (folder / "boot.log").write_text(boot)
         sim("install", udid, str(app), timeout=120)
         drive(udid, folder, result)
+    except Exception:
+        # Capture crash/launch diagnostics before the disposable device disappears.
+        try:
+            log = sim("spawn", udid, "log", "show", "--last", "5m", "--style", "compact",
+                      "--predicate", 'process == "DonerLiman"', timeout=30, check=False)
+            (folder / "failure.log").write_text(log, encoding="utf8")
+        except (OSError, subprocess.SubprocessError):
+            pass
+        raise
     finally:
         try:
             sim("shutdown", udid, check=False)
@@ -169,16 +200,15 @@ def main():
             if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "0.6.0":
                 raise RuntimeError("Unexpected simulator app")
             run_device(model, app, out, result)
-            if all(d.get("outboundBlocked")=={"play":True,"resume":True} for d in report["devices"]):
-                report["networkIsolation"] = "outbound_denied_per_app"
-            else:
-                report["networkIsolation"] = "not_verified"
             result["passed"] = True
         except Exception as exc:
             result["error"] = str(exc)
             print(model, str(exc), file=sys.stderr, flush=True)
         report["passed"] = len(report["devices"]) == len(MODELS) and all(
             d["passed"] for d in report["devices"])
+        if len(report["devices"]) == len(MODELS) and all(
+                d.get("outboundBlocked") == {"play": True, "resume": True} for d in report["devices"]):
+            report["networkIsolation"] = "outbound_denied_per_app"
         (out / "simulator.json").write_text(json.dumps(report, indent=2) + "\n")
     return 0 if report["passed"] else 1
 

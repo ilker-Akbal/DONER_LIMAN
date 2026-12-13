@@ -14,33 +14,32 @@ cleanup() {
   set +e
   security list-keychains -d user -s "$old"
   security delete-keychain "$keychain" >/dev/null 2>&1
-  rm -f "$installed" "$tmp/input.p12" "$tmp/doner.keychain-db" "$tmp/ExportOptions.plist"
+  rm -f "$installed" "$tmp/import.p12" "$tmp/leaf-id" "$tmp/WWDR.cer" "$tmp/doner.keychain-db" "$tmp/ExportOptions.plist"
   rmdir "$tmp" 2>/dev/null || true
 }
 trap cleanup EXIT
 mkdir -p "$profileDir"
 : "${PROFILE_B64:?missing profile}" "${P12_B64:?missing distribution key}" "${P12_PASS:?missing passphrase}"
-printf %s "$PROFILE_B64" | /usr/bin/base64 -D > "$installed"
-printf %s "$P12_B64" | /usr/bin/base64 -D > "$tmp/input.p12"
-unset PROFILE_B64 P12_B64
 kcpass=$(openssl rand -hex 24)
 security create-keychain -p "$kcpass" "$keychain"
 security set-keychain-settings -lut 1800 "$keychain"
 security unlock-keychain -p "$kcpass" "$keychain"
 security list-keychains -d user -s "$keychain" "$old"
-security import "$tmp/input.p12" -k "$keychain" -P "$P12_PASS" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
-unset P12_PASS
-rm -f "$tmp/input.p12"
+python3 -B ci/import_identity.py "$keychain" "$installed"
+unset P12_PASS P12_B64 PROFILE_B64
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$keychain" >/dev/null
 unset kcpass
-security find-identity -v -p codesigning "$keychain" | grep 'Apple Distribution:' | grep -q '4WNJT722WH'
-security cms -D -i "$installed" | python3 -c '
-import hashlib, plistlib, sys
-p=plistlib.load(sys.stdin.buffer) if sys.stdin.seekable() else plistlib.loads(sys.stdin.buffer.read())
-assert p["UUID"]=="4f670edd-7932-4744-b626-3cca937fada6"
-assert p["Entitlements"]["application-identifier"]=="4WNJT722WH.com.donerliman.oyun"
-assert hashlib.sha256(p["DeveloperCertificates"][0]).hexdigest()=="9ce56284e011bddf99a87baf36365e18066b105a5fa0d2b4da9ff9ca43770f90"
-'
+match_identity() {
+  security find-identity -v -p codesigning "$keychain" | grep -F "$(cat "$tmp/leaf-id")" | grep 'Apple Distribution:' | grep -F '4WNJT722WH' >/dev/null
+}
+if ! match_identity; then
+  # Some runner images omit the public WWDR G3 intermediate.
+  curl -fsSL --retry 3 https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$tmp/WWDR.cer"
+  echo "dcf21878c77f4198e4b4614f03d696d89c66c66008d4244e1b99161aac91601f  $tmp/WWDR.cer" | shasum -a 256 -c
+  security add-certificates -k "$keychain" "$tmp/WWDR.cer"
+  match_identity || { echo 'Distribution identity is not trusted'; exit 1; }
+fi
+echo "Verified Apple Distribution identity and keychain trust"
 python3 - "$tmp/ExportOptions.plist" <<'PY'
 import plistlib,sys
 with open(sys.argv[1],"wb") as f:
@@ -52,7 +51,11 @@ PY
 echo "Archiving release for iPhoneOS"
 xcodebuild -project "$WORK/device/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -destination 'generic/platform=iOS' -archivePath "$WORK/DonerLiman.xcarchive" \
+  CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=4WNJT722WH "CODE_SIGN_IDENTITY=Apple Distribution" \
+  "PROVISIONING_PROFILE_SPECIFIER=Doner Liman App Store" \
   -derivedDataPath "$WORK/device-data" archive > "$OUT/archive.log" 2>&1 || { tail -50 "$OUT/archive.log"; exit 1; }
 xcodebuild -exportArchive -archivePath "$WORK/DonerLiman.xcarchive" \
   -exportOptionsPlist "$tmp/ExportOptions.plist" -exportPath "$WORK/export" > "$OUT/ipa-export.log" 2>&1 || { tail -30 "$OUT/ipa-export.log"; exit 1; }
-cp "$WORK/export/DonerLiman.ipa" "$OUT/DonerLiman.ipa"
+ipa=("$WORK/export/"*.ipa)
+[[ ${#ipa[@]} -eq 1 && -f "${ipa[0]}" ]]
+cp "${ipa[0]}" "$OUT/DonerLiman.ipa"

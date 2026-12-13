@@ -15,7 +15,7 @@ jobs:
   verify:
     if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 105
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       OUT: ${{ github.workspace }}/results
@@ -28,6 +28,8 @@ jobs:
       - name: Export two Xcode projects
         id: projects
         run: bash ci/prepare.sh
+      - name: Verify device ARM64 platform and entry point
+        run: python3 ci/apple_arch.py "$WORK/device" "$OUT"
       - name: Archive and export locally
         id: distribution
         run: bash ci/sign.sh

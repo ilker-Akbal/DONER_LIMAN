@@ -1,11 +1,20 @@
 """Validate the exported Xcode source before starting a build."""
-import json, plistlib, struct, sys
+import json, plistlib, re, struct, sys
 from pathlib import Path
 
 base, out = (Path(p) for p in sys.argv[1:])
 target = base.name
 app = base/'DonerLiman'
 pbx = (base/'DonerLiman.xcodeproj/project.pbxproj').read_text()
+# Resolve the target from the generated project. The 4.7.2 shared scheme
+# contains a stale blueprint ID on all four build references.
+targets = re.findall(r'([0-9A-F]{24}) /\* DonerLiman \*/ = \{\s*isa = PBXNativeTarget;',pbx)
+assert len(targets)==1
+scheme = base/'DonerLiman.xcodeproj/xcshareddata/xcschemes/DonerLiman.xcscheme'
+text, n = re.subn(r'BlueprintIdentifier\s*=\s*"[0-9A-F]{24}"',
+                  'BlueprintIdentifier = "'+targets[0]+'"',scheme.read_text())
+assert n==4
+scheme.write_text(text)
 for setting in ['MARKETING_VERSION = 0.6.0;', 'CURRENT_PROJECT_VERSION = 6;',
                 'PROVISIONING_PROFILE_SPECIFIER = "Doner Liman App Store";',
                 'DEVELOPMENT_TEAM = 4WNJT722WH;', 'PRODUCT_BUNDLE_IDENTIFIER = com.donerliman.oyun;',
@@ -25,6 +34,9 @@ meta = plistlib.loads(info.read_bytes())
 for key in ('NSCameraUsageDescription','NSPhotoLibraryUsageDescription','NSMicrophoneUsageDescription'):
     assert not meta.pop(key, None)
 assert not any(k.endswith('UsageDescription') for k in meta)
+for key in ('CFBundleIcons','CFBundleIcons~ipad'):
+    if meta.get(key)=={}:
+        del meta[key]  # actool supplies the compiled asset catalog entries.
 for key in ('UISupportedInterfaceOrientations','UISupportedInterfaceOrientations~ipad'):
     assert meta[key] == ['UIInterfaceOrientationPortrait']
 info.write_bytes(plistlib.dumps(meta))
