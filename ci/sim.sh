@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 bash ci/sim_engine.sh
-cat ci/offline.cpp >> "$WORK/sim/DonerLiman/dummy.cpp"
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$WORK/sim-data" CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \

@@ -103,8 +103,14 @@ def drive(udid, folder, result):
                 progress_limit = time.monotonic() + 210
                 if event == "fail":
                     raise RuntimeError("Scenario failure: " + str(name))
-                if event == "launch":
-                    result.setdefault("outboundBlocked", {})[phase] = row.get("offline", False)
+                if event == "network":
+                    if not row.get("denied"):
+                        raise RuntimeError("Network test failed: " + name)
+                    result.setdefault("networkProbes", []).append(row)
+                elif event == "launch":
+                    if not row.get("offline") or not result.get("networkProbes") or result["networkProbes"][-1]["name"] != phase:
+                        raise RuntimeError("Missing network probe on " + phase)
+                    result.setdefault("outboundBlocked", {})[phase] = row["offline"]
                     if name != phase or row["platform"] != "iOS" or row["version"] != "0.6.0":
                         raise RuntimeError("Wrong phase, platform or build")
                     launched = True
@@ -150,6 +156,9 @@ def drive(udid, folder, result):
                 elif event == "pass":
                     if not launched or phase != "resume" or seen != SCREENS:
                         raise RuntimeError(f"Incomplete rerun or screenshots: {SCREENS - seen}")
+                    probes = [p["name"] for p in result["networkProbes"]]
+                    if probes != ["play", "before_stop", "resume", "after_reopen"]:
+                        raise RuntimeError("Incomplete offline checks")
                     result["persistence"] = row
                     result["backgroundResume"] = foreground
                     return
@@ -236,7 +245,7 @@ def main():
             d["passed"] for d in report["devices"])
         if len(report["devices"]) == len(MODELS) and all(
                 d.get("outboundBlocked") == {"play": True, "resume": True} for d in report["devices"]):
-            report["networkIsolation"] = "outbound_denied_per_app"
+            report["networkIsolation"] = "godot_tcp_udp_dns_denied"
         (out / "simulator.json").write_text(json.dumps(report, indent=2) + "\n")
     return 0 if report["passed"] else 1
 

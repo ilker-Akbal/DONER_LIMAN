@@ -254,7 +254,8 @@ func _play() -> void:
 	if not _check(p.balance()==0 and p.bought()==1 and game._port.stage==1,"repair purchased"):
 		return
 	await _shot("en-repaired","port")
-	_event("relaunch")
+	if _offline("before_stop"):
+		_event("relaunch")
 
 
 func _resume() -> void:
@@ -273,14 +274,32 @@ func _resume() -> void:
 	await _card(true)
 	if not _check(p.ad_rewards.is_empty() and not game.services.owned(),"no synthetic grants"):
 		return
+	if not _offline("after_reopen"):
+		return
 	_event("pass","persisted",{"completed":p.completed,"compasses":p.compasses(),"repairs":p.bought(),"cards":p.cards.size()})
 
 
+func _offline(phase: String) -> bool:
+	# Exercise Godot's actual socket API on the loopback interfaces. The QA
+	# engine denies opening IP sockets before a connection can be made.
+	var tcp4 := StreamPeerTCP.new().bind(0,"127.0.0.1")
+	var tcp6 := StreamPeerTCP.new().bind(0,"::1")
+	var udp4 := PacketPeerUDP.new().bind(0,"127.0.0.1")
+	var udp6 := PacketPeerUDP.new().bind(0,"::1")
+	var hosts := IP.resolve_hostname_addresses("localhost").size()
+	var blocked := tcp4==ERR_UNAUTHORIZED and tcp6==ERR_UNAUTHORIZED and udp4==ERR_CANT_CREATE and udp6==ERR_CANT_CREATE and hosts==0
+	_event("network",phase,{"tcp4":tcp4,"tcp6":tcp6,"udp4":udp4,"udp6":udp6,"localhost_addresses":hosts,"denied":blocked})
+	return _check(blocked,"Godot network unavailable "+phase)
+
+
 func _run(phase: String) -> void:
+	var offline := _offline(phase)
+	if not offline:
+		return
 	await _settle()
 	await get_tree().create_timer(.6).timeout
 	game = get_tree().current_scene
-	_event("launch",phase,{"platform":OS.get_name(),"version":ProjectSettings.get_setting("application/config/version"),"offline":OS.get_environment("DONER_OFFLINE")=="denied"})
+	_event("launch",phase,{"platform":OS.get_name(),"version":ProjectSettings.get_setting("application/config/version"),"offline":offline})
 	if not _check(game and game.screen=="menu" and game.levels.size()==162 and game.progress.repairs.size()==12,"startup and content"):
 		return
 	var s = game.services

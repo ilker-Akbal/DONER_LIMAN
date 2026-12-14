@@ -14,6 +14,7 @@ if [[ " $orig " != *" arm64 "* ]]; then
   curl -fsSL --retry 3 "https://codeload.github.com/godotengine/godot/tar.gz/$ENGINE" -o source.tar.gz
   echo "e607e9985e1c201bc9cdc1aec8a120f0c3f53b9603f1f828e2b748534a2471ef  source.tar.gz" | shasum -a 256 -c
   tar -xzf source.tar.gz --strip-components=1 -C "$SRC"
+  python3 "$GITHUB_WORKSPACE/ci/sim_offline.py" "$SRC"
   curl -fsSL --retry 3 'https://files.pythonhosted.org/packages/ce/bf/931fb9fbb87234c32b8b1b1c15fba23472a10777c12043336675633809a7/scons-4.10.1-py3-none-any.whl' -o scons.whl
   echo 'bd9d1c52f908d874eba92a8c0c0a8dcf2ed9f3b88ab956d0fce1da479c4e7126  scons.whl' | shasum -a 256 -c
   unzip -q scons.whl -d scons
