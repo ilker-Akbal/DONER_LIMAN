@@ -2,21 +2,26 @@
 
 **0.6.0 · Yapı 6 · 14 Aralık 2026 · Godot 4.7.2**
 
-[IPA ve simülatör kaynağı 94fdf42](https://github.com/ilker-Akbal/DONER_LIMAN/commit/94fdf425961b5e416e8d4c39b0400d5bb2a74d4e) · [Doğrulama özeti](../build/v0.6.0/verification.json) · [Paket SHA-256 değerleri](../build/v0.6.0/SHA256SUMS.txt)
+**İki iOS 26.5 simülatöründe tüm senaryolar geçti.** [GitHub Actions 49360157842](https://github.com/ilker-Akbal/DONER_LIMAN/actions/runs/49360157842) · [Test edilen commit 4598e4e](https://github.com/ilker-Akbal/DONER_LIMAN/commit/4598e4e0ea772f8d8732d9610d09a7a34bd9717e) · [Doğrulama özeti](../build/v0.6.0/verification.json) · [SHA-256](../build/v0.6.0/SHA256SUMS.txt)
 
-**İmzalı IPA doğrulandı. Simülatör senaryoları kısmen tamamlandı.** [Actions 49169443515](https://github.com/ilker-Akbal/DONER_LIMAN/actions/runs/49169443515) yalnız simülatör adımında başarısız oldu. macOS 26.7.3 ARM64, Xcode 26.5 (17F42) ve iOS SDK 26.5 kullanıldı.
+| Simülatör | TR / EN görüntüleri | Oynanış | Arka plan ve yeniden açılış |
+|---|---|---|---|
+| [iPhone 17](../build/v0.6.0/ios/run-49360157842-1/iPhone/) · 1206 × 2622 | 7 / 12 · 19 doğrulandı | 10 hamle geçti | Tahta ve kayıt korundu |
+| [iPad (A16)](../build/v0.6.0/ios/run-49360157842-1/iPad/) · 1640 × 2360 | 7 / 12 · 19 doğrulandı | 10 hamle geçti | Tahta ve kayıt korundu |
 
-### Apple hazırlığı ve paket
+[38 görüntünün galerisi](../build/v0.6.0/ios/run-49360157842-1/ekranlar.html) · [PNG ve kanıt ZIP’i](../build/v0.6.0/ios/run-49360157842-1/DonerLiman-0.6.0-38-ekran.zip) · [Simülatör uygulaması](../build/v0.6.0/ios/run-49360157842-1/DonerLiman-Simulator.zip) · [Çalışma kayıtları](../build/v0.6.0/ios/run-49360157842-1/)
 
-- **Yerel imzalama doğrulandı.** [Üçüncü denemede](https://github.com/ilker-Akbal/DONER_LIMAN/actions/runs/49157528207/attempts/3) Keychain özgün P12’yi reddetti. [OpenSSL denetimi](../build/v0.6.0/ios/run-49169443515-1/identity.json) aynı Secret değerleriyle P12 bütünlüğünü ve anahtarın sertifikayla eşleştiğini doğruladı. Mevcut kimlik, aynı parolayla geçici olarak yeniden paketlenince içe aktarıldı. Kaynak dosyalar ve üç Secret değişmedi.
-- **[App Store IPA](../build/v0.6.0/ios/DonerLiman-0.6.0-6.ipa) üretildi.** [macOS](../build/v0.6.0/ios/run-49169443515-1/ipa.json) ve [yerel denetim](../build/v0.6.0/ios/run-49169443515-1/signature-local.json) Apple Distribution imzasını, `com.donerliman.oyun` uygulama kimliğini, `4WNJT722WH` ekip kimliğini, Doner Liman App Store profilini ve yetkileri doğruladı. Profil 13 Aralık 2027’ye kadar geçerli. Hata ayıklama kapalı. Dağıtımda test betiği, Android köprüsü ve reklam SDK’sı yok.
-- **TestFlight ve mağaza** · Yükleme veya inceleme başvurusu yapılmadı. IPA gerçek cihaza kurulmadı.
+### Doğrulanan davranışlar
 
-### Otomatik testler
+- **Görseller ve giriş** · Godot sahnesinde sentetik dokunmalar kullanıldı. İki dilde ayarlar, ana menü, liman, bölüm seçimi, oyun, kart ve ipucu adımları sınandı. `bc12177` ile sabit ayarlar ekranından menüye geçiş iki cihazda da tamamlandı. [Yerel denetim](../build/v0.6.0/ios/run-49360157842-1/sim-local.json) her `simctl` görüntüsünün özetini, boyutunu, güvenli alanını, sayfa düzenini ve OCR ile dilini kontrol etti.
+- **Oynanış ve ekonomi** · Döndürme, aktarım, sıralı sipariş, tek hamlede çoklu teslimat, çıkmaz açıklaması, geri alma ve yeniden başlatma geçti. Kart bir Pusula harcadı. Aynı kart ücretsiz açıldı. 24. bölümde arka plandan dönünce tahta ve siparişler korundu.
+- **Kalıcılık** · Uygulama kapatılıp tekrar açıldığında 1, 2 ve 24. bölümlerin skorları, İngilizce ayarı, üç Pusula, bir kart ve ilk iskele onarımı korundu. Her iki simülatörde de iOS ilk açılışta geri yükleme işaret dosyasını oluşturamadığını bildirdi. Oyun kaydı iki yeni işlemde de okundu.
+- **Çevrim dışı** · Test motorunda TCP, UDP ve ad çözümleme kapalıyken açılış ve oynanış geçti. [Dört ayrı noktada](../build/v0.6.0/ios/run-49360157842-1/simulator.json) her cihaz için erişimin engellendiği doğrulandı. Cihazın genel ağ ayarları değiştirilmedi.
 
-- **[Simülatör uygulaması](../build/v0.6.0/ios/DonerLiman-0.6.0-6-Simulator.zip)** · Şablondaki `libgodot.a` yalnız x86_64 içeriyordu. Aynı Godot sürümünden ARM64 dilimi derlendi. Xcode öncesi [1.633 nesne, simülatör platformu ve `_main`](../build/v0.6.0/ios/run-49169443515-1/architecture-sim.json) doğrulandı. [15 oyun betiği](../build/v0.6.0/ios/run-49169443515-1/game-comparison.json) IPA’yla birebir eşleşti.
-- **iOS 26.5** · [İlk çalışmada](https://github.com/ilker-Akbal/DONER_LIMAN/actions/runs/49166304739) [iPhone 17](../build/v0.6.0/ios/run-49166304739-1/iPhone/) için 11, [iPad (A16)](../build/v0.6.0/ios/run-49166304739-1/iPad/) için 15 TR/EN görüntüsü alındı. İkisinde de Pusula harcandı. iPad’de ücretsiz kart tekrarı, çoklu teslimat, çıkmaz ve geri alma geçti. Görüntü alımı zaman aşımına uğradı. [Ek çalışmada](../build/v0.6.0/ios/run-49169443515-1/simulator.json) ikisi de açıldı ancak test aracı sabit ekranda [yeni kare beklerken](../build/v0.6.0/ios/run-49169443515-1/iPhone/failure.png) zaman aşımına uğradı.
-- **[Test düzeltmesi bc12177](https://github.com/ilker-Akbal/DONER_LIMAN/commit/bc121771ab4b19142cd425d007ed8570f1dd9ad8)** · Bekleme kaldırıldı, görüntüler için `simctl` kullanılıyor. [Windows’ta](../build/v0.6.0/logs/simulator-rehearsal/checks.json) dar ve geniş ekran senaryoları hem headless hem OpenGL ile tamamlandı. Düzeltilen araç henüz macOS’ta çalıştırılmadı.
-- **Oyun ve kayıtlar** · [162 çözüm ve 3.970 otomatik hamle](../build/v0.6.0/logs/common/) geçti. 12 onarım ve Pusula ekonomisi değişmedi. Önceki [Windows ZIP](../build/v0.6.0/DonerLiman-0.6.0-Windows-x64.zip) ve [Android APK](../build/v0.6.0/android/DonerLiman-debug.apk) dosyalarının SHA-256 değerleri değişmedi. 0.5.0 kayıt geçişi [Windows CLI](../build/v0.6.0/logs/windows/audit.json) ve [Pixel 8 emülatöründe ADB](../build/v0.6.0/logs/android/audit.json) ile doğrulandı.
+### Derleme ve kapsam
 
-**Bekleyen doğrulama** · iOS’ta tam TR/EN turu, arka plandan dönüş, yeniden başlatma, onarım ve kayıtların yeniden açılışı, ağ yalıtımı, fiziksel dokunma, titreşim, performans ve insan testi. Üretim reklam izinleri, gerçek satın alma ve geri yükleme ayrıca bekliyor.
+ARM64 kapasite sorunu nedeniyle standart Intel macOS 26.7.3 çalıştırıcısı ve Xcode 26.5 kullanıldı. Kurulumlar yaklaşık 149 ve 222 saniye sürdü. Önceki 120 saniyelik sınır 600 saniyeye çıkarıldı. `simulator_only=true` ile imzalama ve dağıtım atlandı.
+
+[İmzalı IPA](../build/v0.6.0/ios/DonerLiman-0.6.0-6.ipa) önceki [94fdf42](https://github.com/ilker-Akbal/DONER_LIMAN/commit/94fdf425961b5e416e8d4c39b0400d5bb2a74d4e) derlemesinden korundu. [15 oyun betiği](../build/v0.6.0/ios/run-49360157842-1/game-comparison.json), 162 bölüm, 12 onarım ve Pusula ekonomisi değişmedi. Windows ve Android paketlerinin özetleri eşleşti. TestFlight’a veya mağazaya gönderim yapılmadı.
+
+**Bekleyen doğrulama** · Fiziksel cihaz, uçak modu, gerçek dokunma, titreşim, performans ve insan testi. Üretim reklam izinleri, gerçek satın alma ve geri yükleme ayrıca bekliyor.
