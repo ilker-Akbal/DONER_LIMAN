@@ -182,6 +182,37 @@ def drive(udid, folder, result):
                     app.wait(timeout=5)
 
 
+def install(udid, app, folder, result):
+    # A new runtime may still be initializing its installation services after
+    # bootstatus. Do not mistake a slow simctl client for a missing install.
+    start = time.monotonic()
+    log = folder / "install.log"
+
+    def record(message):
+        line = f"{time.monotonic() - start:.1f}s {message}"
+        print(result["model"], line, flush=True)
+        with log.open("a", encoding="utf8") as f:
+            print(line, file=f)
+
+    record("booting iOS 26.5")
+    boot = sim("bootstatus", udid, "-b", timeout=900)
+    (folder / "boot.log").write_text(boot)
+    record("bootstatus complete, installing simulator app")
+    try:
+        sim("install", udid, str(app), timeout=600)
+    except subprocess.TimeoutExpired:
+        # simctl can lose its reply even after the simulator finished writing.
+        # Only continue with the exact pack from this job on our new device.
+        record("install timed out, checking installed pack")
+        container = Path(sim("get_app_container", udid, BUNDLE, "app", timeout=120))
+        if not container.is_absolute() or (
+                (container / "DonerLiman.pck").read_bytes() != (app / "DonerLiman.pck").read_bytes()):
+            raise RuntimeError("Simulator install not confirmed")
+        record("installed pack matches this export")
+    result["bootAndInstallSeconds"] = round(time.monotonic() - start, 1)
+    record("installed, starting play")
+
+
 def run_device(model, app, out, result):
     types = json.loads(sim("list", "devicetypes", "-j"))["devicetypes"]
     runtimes = json.loads(sim("list", "runtimes", "-j"))["runtimes"]
@@ -202,9 +233,7 @@ def run_device(model, app, out, result):
                              device["identifier"], RUNTIME))).upper()
     result["udid"] = udid
     try:
-        boot = sim("bootstatus", udid, "-b", timeout=480)
-        (folder / "boot.log").write_text(boot)
-        sim("install", udid, str(app), timeout=120)
+        install(udid, app, folder, result)
         drive(udid, folder, result)
     except Exception:
         # Capture crash/launch diagnostics before the disposable device disappears.

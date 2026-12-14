@@ -23,7 +23,7 @@ jobs:
   verify:
     if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
     runs-on: ${{ inputs.simulator_only && inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 105
+    timeout-minutes: ${{ inputs.simulator_only && 150 || 105 }}
     env:
       SIM_ARCH: ${{ inputs.simulator_only && inputs.intel_simulator && 'x86_64' || 'arm64' }}
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
@@ -57,10 +57,24 @@ jobs:
         if: "!cancelled() && steps.projects.outcome == 'success'"
         run: bash ci/sim.sh
       - name: Save run evidence
+        id: evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ios-${{ github.sha }}
+          path: results/
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error
+      - name: Wait before retrying the artifact service
+        if: "!cancelled() && steps.evidence.outcome == 'failure'"
+        run: sleep 30
+      - name: Retry saving evidence without rebuilding
+        if: "!cancelled() && steps.evidence.outcome == 'failure'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-retry-${{ github.sha }}
           path: results/
           retention-days: 7
           compression-level: 1
