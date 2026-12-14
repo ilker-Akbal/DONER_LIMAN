@@ -1,12 +1,13 @@
 #!/bin/bash
 set -euo pipefail
+arch="$(uname -m)"
 bash ci/sim_engine.sh
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$WORK/sim-data" CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
-  PROVISIONING_PROFILE_SPECIFIER="" ARCHS=arm64 build > "$OUT/sim-build.log" 2>&1 || { tail -45 "$OUT/sim-build.log"; exit 1; }
+  PROVISIONING_PROFILE_SPECIFIER="" ARCHS="$arch" build > "$OUT/sim-build.log" 2>&1 || { tail -45 "$OUT/sim-build.log"; exit 1; }
 app="$WORK/sim-data/Build/Products/Release-iphonesimulator/DonerLiman.app"
-xcrun lipo "$app/DonerLiman" -verify_arch arm64
+xcrun lipo "$app/DonerLiman" -verify_arch "$arch"
 xcrun vtool -show-build "$app/DonerLiman" > "$OUT/sim-platform.txt"
 grep -q IOSSIMULATOR "$OUT/sim-platform.txt"
 ditto -c -k --keepParent "$app" "$OUT/DonerLiman-Simulator.zip"

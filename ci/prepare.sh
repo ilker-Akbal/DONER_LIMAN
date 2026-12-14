@@ -11,7 +11,8 @@ mkdir -p "$OUT" "$WORK"/{sim,device}
   echo "$GITHUB_SHA"
   echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 } | tee "$OUT/toolchain.txt"
-[[ "$(uname -m)" == arm64 ]]
+[[ "$(uname -m)" == "${SIM_ARCH:-arm64}" ]]
+[[ "${SIMULATOR_ONLY:-false}" == true || "$(uname -m)" == arm64 ]]
 [[ "$(xcodebuild -version | head -1)" == 'Xcode 26.5' ]]
 [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == 26.5 ]]
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]

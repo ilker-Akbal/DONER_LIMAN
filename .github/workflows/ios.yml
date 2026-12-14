@@ -10,6 +10,10 @@ on:
         description: Run simulator tests without distribution or signing
         type: boolean
         default: false
+      intel_simulator:
+        description: Use the standard macOS 26 Intel pool for simulator-only checks
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -18,9 +22,10 @@ concurrency:
 jobs:
   verify:
     if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
-    runs-on: macos-26
+    runs-on: ${{ inputs.simulator_only && inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 105
     env:
+      SIM_ARCH: ${{ inputs.simulator_only && inputs.intel_simulator && 'x86_64' || 'arm64' }}
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       OUT: ${{ github.workspace }}/results
       WORK: ${{ github.workspace }}/build/ios-qa

@@ -4,6 +4,7 @@ from collections import Counter
 import hashlib
 import json
 import re
+import platform as host
 import struct
 import subprocess
 import sys
@@ -53,27 +54,31 @@ def xcrun(*args):
 def check(base, out):
     sim = base.name == "sim"
     platform = 7 if sim else 2
+    arch = host.machine() if sim else "arm64"
+    cpu = {"arm64": ARM64, "x86_64": X64}[arch]
     folder = "ios-arm64_x86_64-simulator" if sim else "ios-arm64"
     archive = base / "DonerLiman.xcframework" / folder / "libgodot.a"
     molten = base / "MoltenVK.xcframework" / folder / "libMoltenVK.a"
     archs = xcrun("lipo","-archs",archive).split()
     metal_archs = xcrun("lipo","-archs",molten).split()
-    if "arm64" not in archs or "arm64" not in metal_archs:
+    if arch not in archs or arch not in metal_archs:
         raise RuntimeError(f"{base.name} CPU mismatch: Godot {archs}, MoltenVK {metal_archs}")
     if len(archs)>1:
         thin = base / "engine-check.a"
-        xcrun("lipo",archive,"-thin","arm64","-output",thin)
+        xcrun("lipo",archive,"-thin",arch,"-output",thin)
     else:
         thin = archive
     cpus, platforms, digest = inspect(thin)
-    if set(cpus)!={ARM64} or set(platforms)!={platform} or sum(platforms.values())!=sum(cpus.values()):
+    if set(cpus)!={cpu} or set(platforms)!={platform} or sum(platforms.values())!=sum(cpus.values()):
         raise ValueError(f"{base.name} invalid CPU or platform: {cpus}, {platforms}")
-    syms = xcrun("nm","-arch","arm64","-gU",thin)
+    syms = xcrun("nm","-arch",arch,"-gU",thin)
     if not re.search(r"(?m)\b[Tt]\s+_main\s*$",syms):
-        raise ValueError(f"{base.name} ARM64 entry point missing")
+        raise ValueError(f"{base.name} {arch} entry point missing")
     evidence = dict(target=base.name, platform=platform, godotArchitectures=archs,
-                    moltenVKArchitectures=metal_archs, arm64Objects=cpus[ARM64],
-                    entryPoint="_main", arm64ArchiveSha256=digest)
+                    moltenVKArchitectures=metal_archs, architecture=arch,
+                    entryPoint="_main")
+    evidence[arch+"Objects"] = cpus[cpu]
+    evidence[arch+"ArchiveSha256"] = digest
     print(json.dumps(evidence))
     (out/f"architecture-{base.name}.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
