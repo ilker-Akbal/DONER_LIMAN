@@ -651,6 +651,22 @@
     "tr": "Gizlilik",
     "en": "Privacy"
   },
+  "POLICY": {
+    "tr": "Gizlilik Politikası",
+    "en": "Privacy Policy"
+  },
+  "HELP_DESK": {
+    "tr": "Destek",
+    "en": "Support"
+  },
+  "LINK_INFO": {
+    "tr": "Bağlantılar için internet gerekir.",
+    "en": "Links require an internet connection."
+  },
+  "LINK_ERROR": {
+    "tr": "Tarayıcı açılamadı. Tekrar dene.",
+    "en": "Could not open the browser. Try again."
+  },
   "PRIVACY_TITLE": {
     "tr": "Gizlilik tercihleri",
     "en": "Privacy choices"

@@ -161,6 +161,37 @@ func _card(free: bool, lang := "") -> void:
 	await _press("Hint")
 
 
+func _external(lang: String, id: String, page: String, label: String) -> void:
+	if failed:
+		return
+	var tag := lang+"-"+page
+	var target := "https://ilker-akbal.github.io/doner-liman/"+lang+"/"+page+"/"
+	var p = game.progress
+	if not _check(game._ios_url(page)==target and game._page.get_node(id).caption==Locale.messages[label][lang],"link "+tag):
+		return
+	if not _check(p.finish_write() and FileAccess.file_exists(game.save_path),"saved "+tag):
+		return
+	var digest := FileAccess.get_sha256(game.save_path)
+	var before: Array = [p.compasses(),p.balance(),p.bought(),p.completed.duplicate(),p.cards.duplicate()]
+	paused = false
+	resumed = false
+	background_requested = true
+	_event("external",tag,{"url":target})
+	await _press(id)
+	var deadline := Time.get_ticks_msec()+360000
+	while not resumed and Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	background_requested = false
+	await _settle()
+	if not _check(paused and resumed and game.screen=="settings" and Locale.lang==lang,"browser lifecycle "+tag):
+		return
+	if not _check(game._page.get_node("LinkStatus").text==Locale.messages.LINK_INFO[lang],"system browser accepted "+tag):
+		return
+	if not _check(not digest.is_empty() and digest==FileAccess.get_sha256(game.save_path) and before==[p.compasses(),p.balance(),p.bought(),p.completed,p.cards],"unchanged progress "+tag):
+		return
+	_event("returned",tag,{"url":target,"saveVerified":true})
+
+
 func _tour(lang: String) -> void:
 	await _press("Settings")
 	await _press(lang.to_upper())
@@ -168,6 +199,10 @@ func _tour(lang: String) -> void:
 		return
 	_check(game._page.get_node("Title").text==Locale.messages.SETTINGS[lang],"settings language")
 	await _shot(lang+"-settings","settings")
+	await _external(lang,"Policy","privacy","POLICY")
+	await _external(lang,"Support","support","HELP_DESK")
+	if failed:
+		return
 	await _press("Back")
 	_check(game._page.get_node("Levels").caption==Locale.messages.LEVELS[lang],"menu language")
 	await _shot(lang+"-menu","menu")
@@ -183,6 +218,20 @@ func _tour(lang: String) -> void:
 		return
 	await _shot(lang+"-game","game")
 	await _card(lang=="en",lang)
+	if lang=="tr":
+		await _move("R1","-C---C-D11")
+		await _shot("tr-orders","game")
+		await _press("Undo")
+	await _press("Back")
+	await _press("Page4")
+	await _press("Level70")
+	_check(game._index==69,"route puzzle")
+	await _shot(lang+"-routes","game")
+	await _press("Back")
+	await _press("Page9")
+	await _press("Level162")
+	_check(game._index==161,"last puzzle")
+	await _shot(lang+"-advanced","game")
 	await _press("Back")
 	await _press("Back")
 
@@ -190,6 +239,8 @@ func _tour(lang: String) -> void:
 func _background() -> void:
 	if failed:
 		return
+	paused = false
+	resumed = false
 	background_requested = true
 	_event("background")
 	var deadline := Time.get_ticks_msec()+360000
@@ -274,6 +325,14 @@ func _resume() -> void:
 	await _card(true)
 	if not _check(p.ad_rewards.is_empty() and not game.services.owned(),"no synthetic grants"):
 		return
+	await _press("Back")
+	await _press("Back")
+	await _press("Settings")
+	await _press("TR")
+	await _press("Back")
+	await _press("Port")
+	_check(game._port.stage==1 and p.compasses()==3,"repair and balance after language change")
+	await _shot("tr-repaired","port")
 	if not _offline("after_reopen"):
 		return
 	_event("pass","persisted",{"completed":p.completed,"compasses":p.compasses(),"repairs":p.bought(),"cards":p.cards.size()})
@@ -299,7 +358,7 @@ func _run(phase: String) -> void:
 	await _settle()
 	await get_tree().create_timer(.6).timeout
 	game = get_tree().current_scene
-	_event("launch",phase,{"platform":OS.get_name(),"version":ProjectSettings.get_setting("application/config/version"),"offline":offline})
+	_event("launch",phase,{"platform":OS.get_name(),"version":ProjectSettings.get_setting_with_override("application/config/version"),"offline":offline})
 	if not _check(game and game.screen=="menu" and game.levels.size()==162 and game.progress.repairs.size()==12,"startup and content"):
 		return
 	var s = game.services

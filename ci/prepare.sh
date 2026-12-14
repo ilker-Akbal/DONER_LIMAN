@@ -12,7 +12,6 @@ mkdir -p "$OUT" "$WORK"/{sim,device}
   echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 } | tee "$OUT/toolchain.txt"
 [[ "$(uname -m)" == "${SIM_ARCH:-arm64}" ]]
-[[ "${SIMULATOR_ONLY:-false}" == true || "$(uname -m)" == arm64 ]]
 [[ "$(xcodebuild -version | head -1)" == 'Xcode 26.5' ]]
 [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == 26.5 ]]
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
@@ -33,9 +32,9 @@ echo "fd3280d10dc75356dded006f6f8813f40a5aebd32d128592b781256d8ffbdff4  $templat
 editor="$WORK/Godot.app/Contents/MacOS/Godot"
 "$editor" --version | tee -a "$OUT/toolchain.txt"
 grep -q '4.7.2.stable.official.ed1daf0bf' "$OUT/toolchain.txt"
-targets=(device sim)
-if [[ "${SIMULATOR_ONLY:-false}" == true ]]; then targets=(sim); fi
-for target in "${targets[@]}"; do
+target="${1:?target required}"
+[[ "$target" == sim || "$target" == device ]]
+export_project() {
   src="$WORK/src-$target"
   mkdir "$src"
   git -C "$GITHUB_WORKSPACE" archive "$GITHUB_SHA" project.godot export_presets.cfg main.gd main.gd.uid main.tscn assets core i18n levels ui | tar -xf - -C "$src"
@@ -48,4 +47,5 @@ for target in "${targets[@]}"; do
   "$editor" --headless --path "$src" --export-release iOS "$WORK/$target/DonerLiman.ipa" > "$OUT/export-$target.log" 2>&1 || { tail -80 "$OUT/export-$target.log"; exit 1; }
   if grep -E 'SCRIPT ERROR:|^ERROR:' "$OUT/"{import,export}-$target.log; then exit 1; fi
   python3 "$GITHUB_WORKSPACE/ci/project.py" "$WORK/$target" "$OUT"
-done
+}
+export_project

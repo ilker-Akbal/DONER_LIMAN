@@ -53,9 +53,9 @@ xcodebuild -project "$WORK/device/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -destination 'generic/platform=iOS' -archivePath "$WORK/DonerLiman.xcarchive" \
   CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=4WNJT722WH "CODE_SIGN_IDENTITY=Apple Distribution" \
   "PROVISIONING_PROFILE_SPECIFIER=Doner Liman App Store" \
-  -derivedDataPath "$WORK/device-data" archive > "$OUT/archive.log" 2>&1 || { tail -50 "$OUT/archive.log"; exit 1; }
+  -derivedDataPath "$WORK/device-data" archive > "$WORK/archive.log" 2>&1 || { echo "Archive failed"; exit 1; }
 xcodebuild -exportArchive -archivePath "$WORK/DonerLiman.xcarchive" \
-  -exportOptionsPlist "$tmp/ExportOptions.plist" -exportPath "$WORK/export" > "$OUT/ipa-export.log" 2>&1 || { tail -30 "$OUT/ipa-export.log"; exit 1; }
+  -exportOptionsPlist "$tmp/ExportOptions.plist" -exportPath "$WORK/export" > "$WORK/ipa-export.log" 2>&1 || { echo "Local IPA export failed"; exit 1; }
 ipa=("$WORK/export/"*.ipa)
 [[ ${#ipa[@]} -eq 1 && -f "${ipa[0]}" ]]
-cp "${ipa[0]}" "$OUT/DonerLiman.ipa"
+cp "${ipa[0]}" "$WORK/DonerLiman.ipa"

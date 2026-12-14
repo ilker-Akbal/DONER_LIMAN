@@ -14,6 +14,17 @@ const Timing = preload("res://core/timing.gd")
 const Hints = preload("res://core/hints.gd")
 const Services = preload("res://core/services.gd")
 const PAGE_SIZE := 18
+# Only fixed HTTPS destinations. Saves and translations cannot override them.
+const IOS_LINKS := {
+	"tr": {
+		"privacy":"https://ilker-akbal.github.io/doner-liman/tr/privacy/",
+		"support":"https://ilker-akbal.github.io/doner-liman/tr/support/",
+	},
+	"en": {
+		"privacy":"https://ilker-akbal.github.io/doner-liman/en/privacy/",
+		"support":"https://ilker-akbal.github.io/doner-liman/en/support/",
+	},
+}
 
 var hints := Hints.new()
 var services: Services
@@ -421,6 +432,10 @@ func show_levels() -> void:
 	timing.mark("ui_end")
 
 
+func _ios_settings() -> bool:
+	return OS.has_feature("ios")
+
+
 func show_settings() -> void:
 	if busy:
 		return
@@ -430,9 +445,11 @@ func show_settings() -> void:
 	_title(_t("SETTINGS"))
 	var w := _area.size.x
 	var h := _area.size.y
-	var height := minf(720,h-191)
+	var ios := _ios_settings()
+	var reserved := 260 if ios else 191
+	var height := minf(720,h-reserved)
 	var row := height/8
-	var top := 85.0+maxf(0,(h-height-191)*.5)
+	var top := 85.0+maxf(0,(h-height-reserved)*.5)
 	_card(Rect2(12,top,w-24,height+10))
 	var language := _label("Language",Rect2(26,top+5,w-276,row),_t("LANGUAGE"),16)
 	language.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -459,20 +476,51 @@ func show_settings() -> void:
 	up.disabled = progress.volume==100
 	down.accessibility_name = _t("QUIETER")
 	up.accessibility_name = _t("LOUDER")
-	if _config_error:
-		_label("Error",Rect2(12,h-100,w-24,27),_t("PREF_FAILED"),15,Art.WHITE)
-	if OS.has_feature("ios"):
+	if ios:
 		# No store, ad consent or restore flow on iOS. Keep cosmetics already owned.
 		var span := (w-32)*.5 if services.owned() else w-24
-		_button("Help",Rect2(12,h-73,span,60),_t("GUIDE"),"",show_guide,"gold",16)
+		_label("LinkStatus",Rect2(12,h-163,w-24,30),_t("PREF_FAILED" if _config_error else "LINK_INFO"),15,Art.WHITE)
+		_button("Help",Rect2(12,h-131,span,54),_t("GUIDE"),"",show_guide,"gold",16)
 		if services.owned():
-			_button("Supporter",Rect2(20+span,h-73,span,60),_t("SUPPORT"),"",show_supporter,"sea",16)
+			_button("Supporter",Rect2(20+span,h-131,span,54),_t("SUPPORT"),"",show_supporter,"sea",16)
+		var policy_width := (w-32)*.59
+		_button("Policy",Rect2(12,h-69,policy_width,56),_t("POLICY"),"",_open_ios_link.bind("privacy"),"light",16)
+		_button("Support",Rect2(20+policy_width,h-69,w-32-policy_width,56),_t("HELP_DESK"),"",_open_ios_link.bind("support"),"sea",16)
+		var focus := StyleBoxFlat.new()
+		focus.draw_center = false
+		focus.border_color = Art.GOLD
+		focus.set_border_width_all(3)
+		focus.set_expand_margin_all(3)
+		focus.set_corner_radius_all(23)
+		for item in _page.get_children():
+			if item is Pill:
+				item.focus_mode = Control.FOCUS_ALL
+				item.add_theme_stylebox_override("focus",focus)
 	else:
+		if _config_error:
+			_label("Error",Rect2(12,h-100,w-24,27),_t("PREF_FAILED"),15,Art.WHITE)
 		var sw := (w-40)*.34
 		_button("Help",Rect2(12,h-73,sw,60),_t("GUIDE"),"",show_guide,"gold",16)
 		_button("Supporter",Rect2(20+sw,h-73,w-40-sw*1.68,60),_t("SUPPORT"),"",show_supporter,"sea",16)
 		_button("Privacy",Rect2(w-12-sw*.68,h-73,sw*.68,60),_t("PRIVACY"),"",show_privacy,"light",16)
 	timing.mark("ui_end")
+
+
+func _ios_url(page: String) -> String:
+	return IOS_LINKS.get(Locale.lang,{}).get(page,"")
+
+
+func _open_browser(url: String) -> Error:
+	return OS.shell_open(url)
+
+
+func _open_ios_link(page: String) -> void:
+	var url := _ios_url(page)
+	var opened := not url.is_empty() and _open_browser(url)==OK
+	# Only the browser can report network errors after a successful handoff.
+	if screen=="settings":
+		var status := _page.get_node("LinkStatus") as Label
+		status.text = _t("PREF_FAILED" if _config_error else "LINK_INFO") if opened else _t("LINK_ERROR")
 
 
 func _toggle(field: String) -> void:

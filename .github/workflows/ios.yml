@@ -1,4 +1,4 @@
-name: iOS 0.6.0
+name: iOS 1.0.0
 on:
   workflow_dispatch:
     inputs:
@@ -9,73 +9,137 @@ on:
       simulator_only:
         description: Run simulator tests without distribution or signing
         type: boolean
-        default: false
+        default: true
       intel_simulator:
-        description: Use the standard macOS 26 Intel pool for simulator-only checks
+        description: Use standard macOS 26 Intel runners
         type: boolean
         default: false
+      store_screens:
+        description: Test all three App Store display sizes
+        type: boolean
+        default: false
+      recipient:
+        description: Public RSA-3072 SPKI (base64) for encrypted distribution artifact
+        type: string
 permissions:
   contents: read
 concurrency:
   group: ios-release
   cancel-in-progress: false
+env:
+  SIM_ARCH: ${{ inputs.intel_simulator && 'x86_64' || 'arm64' }}
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  OUT: ${{ github.workspace }}/results
+  WORK: ${{ github.workspace }}/build/ios-qa
 jobs:
-  verify:
-    if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
-    runs-on: ${{ inputs.simulator_only && inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: ${{ inputs.simulator_only && 150 || 105 }}
-    env:
-      SIM_ARCH: ${{ inputs.simulator_only && inputs.intel_simulator && 'x86_64' || 'arm64' }}
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
-      OUT: ${{ github.workspace }}/results
-      WORK: ${{ github.workspace }}/build/ios-qa
+  simulator:
+    if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha && (inputs.simulator_only || inputs.recipient != '')
+    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-      - name: Export Xcode projects
-        id: projects
+      - name: Export simulator project
+        run: bash ci/prepare.sh sim
+      - name: Build offline simulator app
+        run: bash ci/sim.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: simulator-${{ github.sha }}
+          path: |
+            results/DonerLiman-Simulator.zip
+            results/simulator.sha256
+            results/sim-platform.txt
+            results/toolchain.txt
+            results/architecture-sim.json
+            results/project-sim.json
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error
+  scenarios:
+    needs: simulator
+    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJSON(inputs.store_screens && '["iPhone","iPad13","iPhoneMax"]' || '["iPhone","iPad"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: simulator-${{ github.sha }}
+          path: build/ios-qa
+      - name: Run bilingual simulator scenarios
         env:
-          SIMULATOR_ONLY: ${{ inputs.simulator_only }}
-        run: bash ci/prepare.sh
+          STORE_SCREENS: ${{ inputs.store_screens }}
+          SIM_DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
+          [[ "$(uname -m)" == "$SIM_ARCH" ]]
+          cd "$WORK"
+          grep -Fxq "$GITHUB_SHA" toolchain.txt
+          echo "$(cat simulator.sha256)  DonerLiman-Simulator.zip" | shasum -a 256 -c
+          ditto -xk DonerLiman-Simulator.zip .
+          xcrun lipo DonerLiman.app/DonerLiman -verify_arch "$SIM_ARCH"
+          python3 "$GITHUB_WORKSPACE/ci/simulator.py" "$WORK/DonerLiman.app" "$OUT"
+      - name: Save device evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.device }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            results/simulator.json
+            results/*/*.png
+            results/*/qa-events.jsonl
+            results/*/install.log
+            results/*/play.log
+            results/*/resume.log
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error
+  candidate:
+    needs: scenarios
+    if: success() && !inputs.simulator_only && inputs.recipient != ''
+    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Export clean distribution project
+        run: bash ci/prepare.sh device
       - name: Verify device ARM64 platform and entry point
-        if: "!inputs.simulator_only"
         run: python3 ci/apple_arch.py "$WORK/device" "$OUT"
       - name: Archive and export locally
-        if: "!inputs.simulator_only"
-        id: distribution
         run: bash ci/sign.sh
         env:
           P12_B64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           P12_PASS: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           PROFILE_B64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
       - name: Verify App Store package
-        if: "!inputs.simulator_only"
-        run: python3 ci/audit_ios.py "$OUT/DonerLiman.ipa" "$OUT/ipa.json"
-      - name: Run iPhone and iPad scenarios
-        if: "!cancelled() && steps.projects.outcome == 'success'"
-        run: bash ci/sim.sh
-      - name: Save run evidence
-        id: evidence
-        if: always()
-        continue-on-error: true
+        run: python3 ci/audit_ios.py "$WORK/DonerLiman.ipa" "$OUT/ipa.json"
+      - name: Encrypt local distribution export
+        run: python3 ci/seal.py "$WORK/DonerLiman.ipa" "$OUT/DonerLiman.ipa.sealed"
+        env:
+          RECIPIENT: ${{ inputs.recipient }}
+      - name: Save encrypted package and audit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ios-${{ github.sha }}
-          path: results/
+          path: |
+            results/DonerLiman.ipa.sealed
+            results/ipa.json
+            results/identity.json
+            results/project-device.json
+            results/architecture-device.json
+            results/toolchain.txt
           retention-days: 7
-          compression-level: 1
-          if-no-files-found: error
-      - name: Wait before retrying the artifact service
-        if: "!cancelled() && steps.evidence.outcome == 'failure'"
-        run: sleep 30
-      - name: Retry saving evidence without rebuilding
-        if: "!cancelled() && steps.evidence.outcome == 'failure'"
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: ios-retry-${{ github.sha }}
-          path: results/
-          retention-days: 7
-          compression-level: 1
+          compression-level: 0
           if-no-files-found: error

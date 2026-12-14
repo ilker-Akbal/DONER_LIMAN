@@ -13,9 +13,8 @@ import secrets
 import subprocess
 import sys
 
-from audit_ios import APP_ID, CERT, PROFILE, TEAM
+from audit_ios import APP_ID, CERT, PROFILE, TEAM, OPENSSL
 
-OPENSSL = "/opt/homebrew/opt/openssl@3/bin/openssl"
 status = {}
 stage = "initialization"
 

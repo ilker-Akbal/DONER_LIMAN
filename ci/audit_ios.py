@@ -12,6 +12,8 @@ import sys
 import tempfile
 import zipfile
 
+OPENSSL = next((s for s in ("/opt/homebrew/opt/openssl@3/bin/openssl",
+                            "/usr/local/opt/openssl@3/bin/openssl") if Path(s).is_file()), "openssl")
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = "com.donerliman.oyun"
 TEAM = "4WNJT722WH"
@@ -140,7 +142,7 @@ def signatures(app, work):
     leaf = (work / "codesign0").read_bytes()
     require(sha(leaf) == CERT, "signing leaf SHA-256")
     profile_path = app / "embedded.mobileprovision"
-    signed = run("/opt/homebrew/opt/openssl@3/bin/openssl", "cms", "-verify", "-binary", "-inform", "DER",
+    signed = run(OPENSSL, "cms", "-verify", "-binary", "-inform", "DER",
                  "-in", profile_path, "-noverify")
     profile = plistlib.loads(run("security", "cms", "-D", "-i", profile_path))
     require(plistlib.loads(signed) == profile, "embedded CMS content")
@@ -184,8 +186,8 @@ def privacy(app):
 
 def inspect(app, work):
     info = plistlib.loads((app / "Info.plist").read_bytes())
-    require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "0.6.0"
-            and info["CFBundleVersion"] == "6", "bundle ID or version")
+    require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "1.0.0"
+            and info["CFBundleVersion"] == "7", "bundle ID or version")
     require(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"] and sorted(info["UIDeviceFamily"]) == [1, 2],
             "expected iPhone/iPad device app")
     for suffix in ("", "~ipad"):
@@ -198,7 +200,7 @@ def inspect(app, work):
     require(not frameworks, "unexpected embedded plugin framework")
     packs = list(app.rglob("*.pck"))
     require(len(packs) == 1, "expected one game pack")
-    return {"bundle_id": BUNDLE, "version": "0.6.0", "build": 6, "sdk": info["DTSDKName"],
+    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 7, "sdk": info["DTSDKName"],
             "xcode": info["DTXcodeBuild"], "device_families": [1, 2], "orientation": "portrait",
             "app_icon": info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"],
             "permission_descriptions": [], "embedded_frameworks": frameworks,

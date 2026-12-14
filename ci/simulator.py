@@ -13,10 +13,27 @@ import uuid
 
 BUNDLE = "com.donerliman.oyun"
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
-MODELS = ["iPhone 17", "iPad (A16)"]
+STORE = os.getenv("STORE_SCREENS") == "true"
+# Each folder is independent, including the two different iPhone captures.
+DEVICES = [
+    ("iPhone", ("iPhone 17",), (1206, 2622)),
+    ("iPad", ("iPad (A16)",), (1640, 2360)),
+]
+if STORE:
+    DEVICES[1:] = [
+        ("iPhoneMax", ("iPhone 17 Pro Max", "iPhone 16 Pro Max"), (1320, 2868)),
+        ("iPad13", ("iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)"), (2064, 2752)),
+    ]
+if os.getenv("SIM_DEVICE"):
+    DEVICES = [d for d in DEVICES if d[0] == os.environ["SIM_DEVICE"]]
+    if len(DEVICES) != 1:
+        raise ValueError("Invalid device selection")
+LINKS = {f"{lang}-{kind}": f"https://ilker-akbal.github.io/doner-liman/{lang}/{kind}/"
+         for lang in ("tr", "en") for kind in ("support", "privacy")}
 SCREENS = {f"{lang}-{page}" for lang in ("tr", "en")
-           for page in ("settings", "menu", "port", "levels", "game", "hint", "guidance")}
-SCREENS.update(("en-dead-end", "en-orders", "en-result", "en-repaired", "en-reopened"))
+           for page in ("settings", "advanced", "routes", "menu", "port", "levels", "game", "hint",
+                        "guidance", "orders", "repaired")}
+SCREENS.update(("en-dead-end", "en-result", "en-reopened"))
 
 
 def sim(*args, timeout=60, check=True):
@@ -69,8 +86,8 @@ def drive(udid, folder, result):
     foreground = False
     launched = False
     app = launch(udid, folder, phase)
-    deadline = time.monotonic() + 2400
-    progress_limit = time.monotonic() + 210
+    deadline = time.monotonic() + 4200
+    progress_limit = time.monotonic() + 420
     try:
         # A fresh simulator can finish creating the data container at first launch.
         data = None
@@ -100,7 +117,7 @@ def drive(udid, folder, result):
                     evidence.write(raw + b"\n")
                 event, name = row["event"], row.get("name")
                 print(result["model"], event, name, flush=True)
-                progress_limit = time.monotonic() + 210
+                progress_limit = time.monotonic() + 420
                 if event == "fail":
                     raise RuntimeError("Scenario failure: " + str(name))
                 if event == "network":
@@ -111,7 +128,7 @@ def drive(udid, folder, result):
                     if not row.get("offline") or not result.get("networkProbes") or result["networkProbes"][-1]["name"] != phase:
                         raise RuntimeError("Missing network probe on " + phase)
                     result.setdefault("outboundBlocked", {})[phase] = row["offline"]
-                    if name != phase or row["platform"] != "iOS" or row["version"] != "0.6.0":
+                    if name != phase or row["platform"] != "iOS" or row["version"] != "1.0.0":
                         raise RuntimeError("Wrong phase, platform or build")
                     launched = True
                 elif event == "shot":
@@ -119,22 +136,36 @@ def drive(udid, folder, result):
                         raise RuntimeError("Unexpected screenshot: " + str(name))
                     previous = result["screenshots"]
                     shot = capture(udid, folder, name, previous[-1] if previous else None)
+                    if (shot["width"], shot["height"]) != result["nativeSize"]:
+                        raise RuntimeError(f"Unexpected native dimensions: {shot}")
                     previous.append(shot)
                     seen.add(name)
                     events.with_name("qa-ack.txt").write_text(name, encoding="utf8")
-                    progress_limit = time.monotonic() + 210
-                elif event == "background":
-                    sim("launch", udid, "com.apple.Preferences", timeout=150)
+                    progress_limit = time.monotonic() + 420
+                elif event in ("background", "external"):
+                    if event == "background":
+                        sim("launch", udid, "com.apple.Preferences", timeout=150)
+                    elif name not in LINKS or LINKS[name] != row.get("url"):
+                        raise RuntimeError("Unexpected browser target")
+                    # For external URLs only the real button and OS.shell_open
+                    # send the app to the background. Never open a URL via simctl.
                     # Foreground only after Godot has recorded the actual iOS
                     # pause, even when SpringBoard is slow on a hosted Mac.
-                    end = time.monotonic()+45
+                    end = time.monotonic()+180
                     while time.monotonic()<end:
-                        if b'"event":"paused"' in events.read_bytes():
+                        if any(json.loads(line)["event"] == "paused"
+                               for line in events.read_bytes().split(b"\n")[cursor:-1]):
                             break
                         time.sleep(.25)
-                    time.sleep(2)
+                    else:
+                        raise RuntimeError("No fresh pause for " + (name or event))
+                    time.sleep(4)
                     sim("launch", udid, BUNDLE, timeout=150)
-                    progress_limit = time.monotonic()+180
+                    progress_limit = time.monotonic()+420
+                elif event == "returned":
+                    if name not in LINKS or LINKS[name] != row.get("url") or not row.get("saveVerified"):
+                        raise RuntimeError("Browser return check failed")
+                    result.setdefault("browserReturns", {})[name] = row["url"]
                 elif event == "foreground":
                     foreground = True
                 elif event == "relaunch":
@@ -152,13 +183,15 @@ def drive(udid, folder, result):
                     phase = "resume"
                     launched = False
                     app = launch(udid, folder, phase)
-                    progress_limit = time.monotonic()+210
+                    progress_limit = time.monotonic()+420
                 elif event == "pass":
                     if not launched or phase != "resume" or seen != SCREENS:
                         raise RuntimeError(f"Incomplete rerun or screenshots: {SCREENS - seen}")
                     probes = [p["name"] for p in result["networkProbes"]]
                     if probes != ["play", "before_stop", "resume", "after_reopen"]:
                         raise RuntimeError("Incomplete offline checks")
+                    if result.get("browserReturns") != LINKS:
+                        raise RuntimeError("Missing browser round trip")
                     result["persistence"] = row
                     result["backgroundResume"] = foreground
                     return
@@ -213,19 +246,19 @@ def install(udid, app, folder, result):
     record("installed, starting play")
 
 
-def run_device(model, app, out, result):
+def run_device(models, app, out, result):
     types = json.loads(sim("list", "devicetypes", "-j"))["devicetypes"]
     runtimes = json.loads(sim("list", "runtimes", "-j"))["runtimes"]
     runtime = next((r for r in runtimes if r["identifier"] == RUNTIME and r["isAvailable"]), None)
     if runtime is None:
         raise RuntimeError("iOS 26.5 runtime unavailable: " +
                            ", ".join(r["identifier"] for r in runtimes if r["isAvailable"]))
-    device = next((d for d in types if d["name"] == model), None)
+    device = next((d for model in models for d in types if d["name"] == model), None)
     if device is None:
-        raise RuntimeError("Missing device type: " + model)
-    result.update(runtime=runtime["version"], runtimeBuild=runtime.get("buildversion"),
+        raise RuntimeError(f"Missing device type: {models}. Available: {[d['name'] for d in types]}")
+    result.update(model=device["name"], runtime=runtime["version"], runtimeBuild=runtime.get("buildversion"),
                   deviceType=device["identifier"])
-    folder = out / model.split()[0]
+    folder = out / result["folder"]
     folder.mkdir(exist_ok=True)
     (folder / "qa-events.jsonl").write_bytes(b"")
     # Only shut down and delete the unique simulator created by this invocation.
@@ -257,22 +290,23 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     report = {"bundleId": BUNDLE, "devices": [], "passed": False,
               "networkIsolation": "not_verified", "input": "Godot synthetic viewport touch"}
-    for model in MODELS:
-        result = {"model": model, "passed": False, "screenshots": []}
+    for folder, models, size in DEVICES:
+        result = {"model": models[0], "folder": folder, "nativeSize": size,
+                  "passed": False, "screenshots": []}
         report["devices"].append(result)
         try:
             with (app / "Info.plist").open("rb") as f:
                 info = plistlib.load(f)
-            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "0.6.0":
+            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "7":
                 raise RuntimeError("Unexpected simulator app")
-            run_device(model, app, out, result)
+            run_device(models, app, out, result)
             result["passed"] = True
         except Exception as exc:
             result["error"] = str(exc)
-            print(model, str(exc), file=sys.stderr, flush=True)
-        report["passed"] = len(report["devices"]) == len(MODELS) and all(
+            print(result["model"], str(exc), file=sys.stderr, flush=True)
+        report["passed"] = len(report["devices"]) == len(DEVICES) and all(
             d["passed"] for d in report["devices"])
-        if len(report["devices"]) == len(MODELS) and all(
+        if len(report["devices"]) == len(DEVICES) and all(
                 d.get("outboundBlocked") == {"play": True, "resume": True} for d in report["devices"]):
             report["networkIsolation"] = "godot_tcp_udp_dns_denied"
         (out / "simulator.json").write_text(json.dumps(report, indent=2) + "\n")
