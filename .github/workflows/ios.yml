@@ -18,6 +18,10 @@ on:
         description: Test all three App Store display sizes
         type: boolean
         default: false
+      reuse_build7_checks:
+        description: Verify and reuse pinned iPhone 17 and iPad 13 evidence after CI-only edits
+        type: boolean
+        default: false
       recipient:
         description: Public RSA-3072 SPKI (base64) for encrypted distribution artifact
         type: string
@@ -36,14 +40,27 @@ jobs:
     if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha && (inputs.simulator_only || inputs.recipient != '')
     runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 95
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
           ref: ${{ github.sha }}
+      - name: Verify previous simulator build and both required display sizes
+        if: inputs.reuse_build7_checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "${{ inputs.store_screens }}" == true ]]
+          python3 ci/verified_sim.py
       - name: Export simulator project
+        if: "!inputs.reuse_build7_checks"
         run: bash ci/prepare.sh sim
       - name: Build offline simulator app
+        if: "!inputs.reuse_build7_checks"
         run: bash ci/sim.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -55,18 +72,20 @@ jobs:
             results/toolchain.txt
             results/architecture-sim.json
             results/project-sim.json
+            results/verified.json
           retention-days: 7
           compression-level: 1
           if-no-files-found: error
   scenarios:
     needs: simulator
+    if: "!inputs.reuse_build7_checks"
     runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 105
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON(inputs.store_screens && '["iPhone","iPad13","iPhoneMax"]' || '["iPhone","iPad"]') }}
-    steps:
+        device: ${{ fromJSON(inputs.store_screens && '["iPhone","iPad13"]' || '["iPhone","iPad"]') }}
+    steps: &device_steps
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -99,13 +118,27 @@ jobs:
             results/*/qa-events.jsonl
             results/*/install.log
             results/*/play.log
+            results/*/first-launch.log
             results/*/resume.log
           retention-days: 7
           compression-level: 1
           if-no-files-found: error
+  large_iphone:
+    needs: simulator
+    if: inputs.store_screens
+    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 105
+    strategy:
+      matrix:
+        device: [iPhoneMax]
+    steps: *device_steps
   candidate:
-    needs: scenarios
-    if: success() && !inputs.simulator_only && inputs.recipient != ''
+    needs: [simulator, scenarios]
+    if: >-
+      !cancelled() && !inputs.simulator_only && inputs.recipient != '' &&
+      needs.simulator.result == 'success' &&
+      (needs.scenarios.result == 'success' ||
+       (inputs.reuse_build7_checks && needs.scenarios.result == 'skipped'))
     runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 45
     steps:

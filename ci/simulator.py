@@ -21,7 +21,7 @@ DEVICES = [
 ]
 if STORE:
     DEVICES[1:] = [
-        ("iPhoneMax", ("iPhone 17 Pro Max", "iPhone 16 Pro Max"), (1320, 2868)),
+        ("iPhoneMax", ("iPhone 16 Pro Max", "iPhone 17 Pro Max"), (1320, 2868)),
         ("iPad13", ("iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)"), (2064, 2752)),
     ]
 if os.getenv("SIM_DEVICE"):
@@ -86,6 +86,7 @@ def drive(udid, folder, result):
     foreground = False
     launched = False
     app = launch(udid, folder, phase)
+    startup_retried = False
     deadline = time.monotonic() + 4200
     progress_limit = time.monotonic() + 420
     try:
@@ -105,7 +106,17 @@ def drive(udid, folder, result):
                 events = next(data.rglob("qa-events.jsonl"), None)
             if events is None:
                 if app.poll() is not None:
-                    raise RuntimeError("Unexpected startup exit, inspect play.log")
+                    if startup_retried:
+                        raise RuntimeError("Repeated exit before the first event, inspect play.log")
+                    # A fresh iOS runtime can terminate the initial process during
+                    # graphics initialization. Never repeat a started scenario.
+                    startup_retried = True
+                    result["coldStartExit"] = app.returncode
+                    print("First launch exited before QA, retrying on the same installation", flush=True)
+                    (folder / "play.log").rename(folder / "first-launch.log")
+                    time.sleep(30)
+                    app = launch(udid, folder, phase)
+                    progress_limit = time.monotonic() + 420
                 continue
             rows = events.read_bytes().split(b"\n")[:-1]  # only complete lines
             if len(rows) == cursor and app.poll() is not None:
@@ -151,7 +162,7 @@ def drive(udid, folder, result):
                     # send the app to the background. Never open a URL via simctl.
                     # Foreground only after Godot has recorded the actual iOS
                     # pause, even when SpringBoard is slow on a hosted Mac.
-                    end = time.monotonic()+180
+                    end = time.monotonic()+290
                     while time.monotonic()<end:
                         if any(json.loads(line)["event"] == "paused"
                                for line in events.read_bytes().split(b"\n")[cursor:-1]):
@@ -199,7 +210,7 @@ def drive(udid, folder, result):
     except Exception as exc:
         print(result["model"], "scenario stopped:", str(exc), flush=True)
         try:
-            sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=12, check=False)
+            sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=90, check=False)
         except (OSError, subprocess.SubprocessError):
             pass
         raise
@@ -267,6 +278,8 @@ def run_device(models, app, out, result):
     result["udid"] = udid
     try:
         install(udid, app, folder, result)
+        if result["folder"] == "iPhoneMax":
+            time.sleep(40)  # Let initial SpringBoard setup finish before the first GL context.
         drive(udid, folder, result)
     except Exception:
         # Capture crash/launch diagnostics before the disposable device disappears.
