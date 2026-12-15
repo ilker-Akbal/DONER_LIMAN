@@ -71,7 +71,8 @@ def audit_pck(path):
     require(pos == len(data) and "main.gdc" in files, "PCK directory")
     require(b"autoload/" not in files["project.binary"], "unexpected release autoload")
     hashes = {}
-    for name in ["levels/levels.json", "levels/repairs.json", "i18n/ui.json", "i18n/content.json"]:
+    for name in ["levels/levels.json", "levels/repairs.json", "i18n/ui.json", "i18n/content.json",
+                 "assets/ios-notices.txt", "assets/OFL.txt"]:
         require(files[name] == (ROOT / name).read_bytes(), "source mismatch " + name)
         hashes[name] = sha(files[name])
     for name, total in [("levels", 162), ("repairs", 12)]:
@@ -187,7 +188,7 @@ def privacy(app):
 def inspect(app, work):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "1.0.0"
-            and info["CFBundleVersion"] == "7", "bundle ID or version")
+            and info["CFBundleVersion"] == "8", "bundle ID or version")
     require(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"] and sorted(info["UIDeviceFamily"]) == [1, 2],
             "expected iPhone/iPad device app")
     for suffix in ("", "~ipad"):
@@ -200,7 +201,7 @@ def inspect(app, work):
     require(not frameworks, "unexpected embedded plugin framework")
     packs = list(app.rglob("*.pck"))
     require(len(packs) == 1, "expected one game pack")
-    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 7, "sdk": info["DTSDKName"],
+    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 8, "sdk": info["DTSDKName"],
             "xcode": info["DTXcodeBuild"], "device_families": [1, 2], "orientation": "portrait",
             "app_icon": info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"],
             "permission_descriptions": [], "embedded_frameworks": frameworks,

@@ -32,6 +32,7 @@ var language: String = DEFAULTS.language:
 var file_name: String
 var repairs: Array = []
 var last_error := OK
+var space_issue := ""
 var _paid := {}
 var _from_backup := false
 var _locked := false
@@ -325,10 +326,25 @@ func _commit(scores: Dictionary, receipts: Dictionary) -> bool:
 	return true
 
 
+func _available_for_save(directory: String) -> int:
+	# The iOS release checks the volume containing the staged save. Never
+	# persist or report its capacity. Other targets keep their original path.
+	if not OS.has_feature("ios"):
+		return -1
+	var dir := DirAccess.open(directory)
+	return dir.get_space_left() if dir else 0
+
+
 ## Only the final rename commits. The old profile remains at the main path
 ## or in .bak throughout. An interrupted .tmp is never treated as a purchase.
 func _replace(text: String) -> Error:
 	var path := ProjectSettings.globalize_path(file_name)
+	space_issue = ""
+	var available := _available_for_save(path.get_base_dir())
+	if available >= 0 and available < text.to_utf8_buffer().size():
+		# Godot returns zero both on query failure and on a full volume.
+		space_issue = "CHECK_SPACE" if available == 0 else "LOW_SPACE"
+		return ERR_FILE_CANT_WRITE
 	var stage := path+".tmp"
 	var backup := path+".bak"
 	var t := Time.get_ticks_usec()

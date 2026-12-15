@@ -15,7 +15,7 @@ text, n = re.subn(r'BlueprintIdentifier\s*=\s*"[0-9A-F]{24}"',
                   'BlueprintIdentifier = "'+targets[0]+'"',scheme.read_text())
 assert n==4
 scheme.write_text(text)
-for setting in ['MARKETING_VERSION = 1.0.0;', 'CURRENT_PROJECT_VERSION = 7;',
+for setting in ['MARKETING_VERSION = 1.0.0;', 'CURRENT_PROJECT_VERSION = 8;',
                 'PROVISIONING_PROFILE_SPECIFIER = "Doner Liman App Store";',
                 'DEVELOPMENT_TEAM = 4WNJT722WH;', 'PRODUCT_BUNDLE_IDENTIFIER = com.donerliman.oyun;',
                 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;', 'PrivacyInfo.xcprivacy in Resources']:

@@ -185,6 +185,12 @@ func _t(key: String, args: Dictionary={}) -> String:
 	return Locale.text(key,args)
 
 
+func _save_message(fallback: String) -> String:
+	if progress.last_error==ERR_FILE_CANT_WRITE and not progress.space_issue.is_empty():
+		return _t(progress.space_issue)
+	return _t(fallback)
+
+
 func _amount(key: String, n: int) -> String:
 	return _t(key+"_ONE" if n==1 else ("PARTS" if key=="PART" else key),{"n":n})
 
@@ -479,7 +485,7 @@ func show_settings() -> void:
 	if ios:
 		# No store, ad consent or restore flow on iOS. Keep cosmetics already owned.
 		var span := (w-32)*.5 if services.owned() else w-24
-		_label("LinkStatus",Rect2(12,h-163,w-24,30),_t("PREF_FAILED" if _config_error else "LINK_INFO"),15,Art.WHITE)
+		_label("LinkStatus",Rect2(12,h-163,w-24,30),_save_message("PREF_FAILED") if _config_error else _t("LINK_INFO"),15,Art.WHITE)
 		_button("Help",Rect2(12,h-131,span,54),_t("GUIDE"),"",show_guide,"gold",16)
 		if services.owned():
 			_button("Supporter",Rect2(20+span,h-131,span,54),_t("SUPPORT"),"",show_supporter,"sea",16)
@@ -520,7 +526,7 @@ func _open_ios_link(page: String) -> void:
 	# Only the browser can report network errors after a successful handoff.
 	if screen=="settings":
 		var status := _page.get_node("LinkStatus") as Label
-		status.text = _t("PREF_FAILED" if _config_error else "LINK_INFO") if opened else _t("LINK_ERROR")
+		status.text = (_save_message("PREF_FAILED") if _config_error else _t("LINK_INFO")) if opened else _t("LINK_ERROR")
 
 
 func _toggle(field: String) -> void:
@@ -798,7 +804,7 @@ func _result() -> void:
 	if not _next_cost():
 		hint = _t("HARBOR_DONE")
 	if _save_failed:
-		reward = _t("SAVE_FAILED")
+		reward = _save_message("SAVE_FAILED")
 		hint = _t("RETRY_SAVE")
 	_card(Rect2(36,top+158,w-72,106),Color("#ffdfbb") if _save_failed else Color("#caf7e9"),16)
 	_label("Reward",Rect2(39,top+163,w-78,34),reward,19,Color("#0b6358"))
@@ -895,7 +901,7 @@ func _port_page() -> void:
 		_label("Balance",Rect2(21,top+118,w-42,29),_t("COST",{"cost":cost,"n":balance}),17)
 		var hint := _amount("TO_EARN",deficit) if deficit else _t("READY")
 		if _purchase_error:
-			hint = _t("PURCHASE_FAILED")
+			hint = _save_message("PURCHASE_FAILED")
 		_label("Deficit",Rect2(22,top+149,w-44,29),hint,16,Color("#aa3d2b") if _purchase_error else Color("#146d78"),Art.BOLD)
 		var bw := (w-73)*.415
 		_button("Preview",Rect2(30,top+184,bw,60),_t("PRIOR" if _preview else "PREVIEW"),"",_toggle_preview,"sea",17)
@@ -1112,5 +1118,5 @@ func _advance_hint() -> void:
 		result = "failed"
 	_clear_hint()
 	if result!="cancelled":
-		_hint_msg = _t("HINT_IMPOSSIBLE" if result=="impossible" else ("HINT_FAILED" if result=="failed" else "HINT_UNKNOWN"))
+		_hint_msg = _save_message("HINT_FAILED") if result=="failed" else _t("HINT_IMPOSSIBLE" if result=="impossible" else "HINT_UNKNOWN")
 	_explain(_solver.status)

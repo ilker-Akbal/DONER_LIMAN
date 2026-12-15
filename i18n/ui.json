@@ -191,6 +191,14 @@
     "tr": "Kapalı",
     "en": "Off"
   },
+  "LOW_SPACE": {
+    "tr": "Kayıt için yer aç.",
+    "en": "Free space to save."
+  },
+  "CHECK_SPACE": {
+    "tr": "Kayıt alanını kontrol et.",
+    "en": "Check storage to save."
+  },
   "PREF_FAILED": {
     "tr": "Ayarlar kaydedilemedi.",
     "en": "Could not save settings."

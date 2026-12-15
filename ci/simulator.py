@@ -21,7 +21,7 @@ DEVICES = [
 ]
 if STORE:
     DEVICES[1:] = [
-        ("iPhoneMax", ("iPhone 16 Pro Max", "iPhone 17 Pro Max"), (1320, 2868)),
+        ("iPhoneMax", ("iPhone 17 Pro Max",), (1320, 2868)),
         ("iPad13", ("iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)"), (2064, 2752)),
     ]
 if os.getenv("SIM_DEVICE"):
@@ -31,7 +31,7 @@ if os.getenv("SIM_DEVICE"):
 LINKS = {f"{lang}-{kind}": f"https://ilker-akbal.github.io/doner-liman/{lang}/{kind}/"
          for lang in ("tr", "en") for kind in ("support", "privacy")}
 SCREENS = {f"{lang}-{page}" for lang in ("tr", "en")
-           for page in ("settings", "advanced", "routes", "menu", "port", "levels", "game", "hint",
+           for page in ("storage", "settings", "advanced", "routes", "menu", "port", "levels", "game", "hint",
                         "guidance", "orders", "repaired")}
 SCREENS.update(("en-dead-end", "en-result", "en-reopened"))
 
@@ -141,7 +141,12 @@ def drive(udid, folder, result):
                     result.setdefault("outboundBlocked", {})[phase] = row["offline"]
                     if name != phase or row["platform"] != "iOS" or row["version"] != "1.0.0":
                         raise RuntimeError("Wrong phase, platform or build")
+                    result.setdefault("launchMs", {})[phase] = row["ms"]
                     launched = True
+                elif event == "storage":
+                    if not row.get("simulatedLow") or not row.get("retry") or name not in ("tr", "en"):
+                        raise RuntimeError("Invalid storage test")
+                    result.setdefault("storageTests", []).append(name)
                 elif event == "shot":
                     if name not in SCREENS or name in seen:
                         raise RuntimeError("Unexpected screenshot: " + str(name))
@@ -162,11 +167,15 @@ def drive(udid, folder, result):
                     # send the app to the background. Never open a URL via simctl.
                     # Foreground only after Godot has recorded the actual iOS
                     # pause, even when SpringBoard is slow on a hosted Mac.
-                    end = time.monotonic()+290
+                    wait_start = time.monotonic()
+                    end = wait_start+290
                     while time.monotonic()<end:
                         if any(json.loads(line)["event"] == "paused"
                                for line in events.read_bytes().split(b"\n")[cursor:-1]):
+                            result.setdefault("pauseSeconds", {})[name or event] = round(time.monotonic()-wait_start, 2)
                             break
+                        if app.poll() is not None:
+                            raise RuntimeError("Console exited while waiting for pause: " + (name or event))
                         time.sleep(.25)
                     else:
                         raise RuntimeError("No fresh pause for " + (name or event))
@@ -203,11 +212,16 @@ def drive(udid, folder, result):
                         raise RuntimeError("Incomplete offline checks")
                     if result.get("browserReturns") != LINKS:
                         raise RuntimeError("Missing browser round trip")
+                    if result.get("storageTests") != ["tr", "en"]:
+                        raise RuntimeError("Missing bilingual save warnings")
                     result["persistence"] = row
                     result["backgroundResume"] = foreground
                     return
         raise TimeoutError(f"No scenario completion, last phase {phase}, {cursor} events")
     except Exception as exc:
+        result["consoleExitCodeBeforeCleanup"] = app.poll()
+        result["lastPhase"] = phase
+        result["eventsRead"] = cursor
         print(result["model"], "scenario stopped:", str(exc), flush=True)
         try:
             sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=90, check=False)
@@ -286,7 +300,21 @@ def run_device(models, app, out, result):
         try:
             log = sim("spawn", udid, "log", "show", "--last", "5m", "--style", "compact",
                       "--predicate", 'process == "DonerLiman"', timeout=30, check=False)
-            (folder / "failure.log").write_text(log, encoding="utf8")
+            # Keep only diagnostic categories, not raw system or crash logs.
+            result["runtimeSignals"] = {k: log.lower().count(k) for k in
+                                        ("watchdog", "jetsam", "crash", "termination", "opengl", "exception")}
+            crash_dir = Path.home() / "Library/Logs/DiagnosticReports"
+            result["crashReports"] = []
+            for item in crash_dir.glob("DonerLiman*.ips"):
+                try:
+                    data = json.loads(item.read_text().split("\n", 1)[1])
+                    result["crashReports"].append({
+                        "type": data.get("exception", {}).get("type"),
+                        "signal": data.get("exception", {}).get("signal"),
+                        "terminationNamespace": data.get("termination", {}).get("namespace"),
+                        "terminationCode": data.get("termination", {}).get("code")})
+                except (ValueError, IndexError, OSError):
+                    continue
         except (OSError, subprocess.SubprocessError):
             pass
         raise
@@ -310,7 +338,7 @@ def main():
         try:
             with (app / "Info.plist").open("rb") as f:
                 info = plistlib.load(f)
-            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "7":
+            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "8":
                 raise RuntimeError("Unexpected simulator app")
             run_device(models, app, out, result)
             result["passed"] = True

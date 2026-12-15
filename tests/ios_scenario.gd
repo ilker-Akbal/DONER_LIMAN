@@ -12,6 +12,11 @@ var paused := false
 var resumed := false
 
 
+class FullVolume extends "res://core/progress.gd":
+	func _available_for_save(_directory: String) -> int:
+		return 1
+
+
 func _ready() -> void:
 	if OS.has_feature("ios") and OS.has_feature("ios_qa"):
 		var phase := OS.get_environment("DONER_QA")
@@ -192,12 +197,34 @@ func _external(lang: String, id: String, page: String, label: String) -> void:
 	_event("returned",tag,{"url":target,"saveVerified":true})
 
 
+func _storage(lang: String) -> void:
+	# Inject a low result only in this simulator-only subclass. The preceding
+	# language write and subsequent retry use the real filesystem query.
+	var original = game.progress
+	var digest := FileAccess.get_sha256(game.save_path)
+	if not _check(original.last_error==OK and not digest.is_empty(),"normal save "+lang):
+		return
+	game.progress = FullVolume.new(game.save_path)
+	await _press("Toggle1")
+	var warning := "Kayıt için yer aç." if lang=="tr" else "Free space to save."
+	if not _check(game._page.get_node("LinkStatus").text==warning and game.progress.fast==original.fast and FileAccess.get_sha256(game.save_path)==digest,"simulated low storage "+lang):
+		return
+	await _shot(lang+"-storage","settings")
+	game.progress = original
+	await _press(lang.to_upper())
+	_check(original.last_error==OK and not game._config_error and game._page.get_node("LinkStatus").text==Locale.messages.LINK_INFO[lang],"retry after simulated storage warning "+lang)
+	_event("storage",lang,{"simulatedLow":true,"retry":true})
+
+
 func _tour(lang: String) -> void:
 	await _press("Settings")
 	await _press(lang.to_upper())
 	if not _check(Locale.lang==lang and not game._page.has_node("Supporter") and not game._page.has_node("Privacy"),"settings without store "+lang):
 		return
 	_check(game._page.get_node("Title").text==Locale.messages.SETTINGS[lang],"settings language")
+	await _storage(lang)
+	if failed:
+		return
 	await _shot(lang+"-settings","settings")
 	await _external(lang,"Policy","privacy","POLICY")
 	await _external(lang,"Support","support","HELP_DESK")
