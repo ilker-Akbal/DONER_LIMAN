@@ -371,6 +371,12 @@ func _quick(phase: String) -> void:
 	await _shot("cold-new" if phase=="play" else "cold-existing","menu")
 	if failed:
 		return
+	var end := Time.get_ticks_msec()+20000
+	while not game.commerce.native_answered and Time.get_ticks_msec()<end:
+		await get_tree().process_frame
+	if not _check(game.commerce.native_answered and not game.commerce.online,"native offline handshake after frame"):
+		return
+	_event("bridge","offline")
 	if phase=="resume":
 		if not _check(p.wallet.gold==120 and p.wallet.undo==2 and p.wallet.gems==5 and p.compasses()==2 and p.completed=={"1":1} and Locale.lang=="en","restart balances"):
 			return
@@ -427,6 +433,12 @@ func _quick(phase: String) -> void:
 
 
 func _offline(phase: String) -> bool:
+	if OS.get_environment("DL_FAST")=="yes":
+		# The prebuilt engine still has sockets. The simulator-only Swift
+		# branch explicitly leaves the two commercial services disconnected.
+		var ok: bool = not get_tree().current_scene.commerce.online
+		_event("network",phase,{"servicesOffline":ok,"denied":false})
+		return ok
 	# Exercise Godot's actual socket API on the loopback interfaces. The QA
 	# engine denies opening IP sockets before a connection can be made.
 	var tcp4 := StreamPeerTCP.new().bind(0,"127.0.0.1")

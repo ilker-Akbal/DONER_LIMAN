@@ -124,8 +124,8 @@
     "en": "Restore the harbor"
   },
   "GUIDE_PORT_BODY": {
-    "tr": "Her yeni bölümü bitirince bir parça kazanırsın. Geri almak ve yeniden denemek ücretsiz.",
-    "en": "Earn one part per new level cleared. Undo and restart are always free."
+    "tr": "Yeni bölümden 1 parça alırsın. Geri Al bir hak kullanır. Baştan başlamak ücretsiz.",
+    "en": "New clears earn a part. Undo costs one charge. Restart is free."
   },
   "LANGUAGE": {
     "tr": "Dil",
@@ -356,8 +356,8 @@
     "en": "Could not save result"
   },
   "RETRY_SAVE": {
-    "tr": "Geri alıp tekrar dene.",
-    "en": "Undo and try again."
+    "tr": "Yer açıp bölümü tekrar dene.",
+    "en": "Free space and replay the level."
   },
   "FINAL": {
     "tr": "{n} bölüm tamamlandı!",
@@ -484,8 +484,8 @@
     "en": "No route confirmed. No Compass spent."
   },
   "HINT_IMPOSSIBLE": {
-    "tr": "Çıkmaz. Ücretsiz geri al veya baştan başla.",
-    "en": "Dead end. Undo or restart for free."
+    "tr": "Çıkmaz. Geri Al kullan veya ücretsiz baştan başla.",
+    "en": "Dead end. Use an Undo or restart for free."
   },
   "HINT_FAILED": {
     "tr": "Kart kaydedilemedi. Pusula harcanmadı.",
@@ -784,7 +784,7 @@
     "en": "Featured"
   },
   "BOOST_TAB": {
-    "tr": "Destek",
+    "tr": "Takviye",
     "en": "Boosts"
   },
   "THEME_TAB": {
@@ -958,5 +958,29 @@
   "NEXT_TAB": {
     "tr": "Sonraki ürünler",
     "en": "Next offers"
+  },
+  "ONE_GEM": {
+    "tr": "Elmas",
+    "en": "Diamond"
+  },
+  "ONE_COMPASS": {
+    "tr": "Pusula",
+    "en": "Compass"
+  },
+  "RESCUE_ONE": {
+    "tr": "Reklam izle · 1 hamle geri al",
+    "en": "Watch ad · Rewind 1 move"
+  },
+  "COST_GEM": {
+    "tr": "{n} elmas",
+    "en": "{n} diamonds"
+  },
+  "ONE_SHORT": {
+    "tr": "1 elmas eksik",
+    "en": "Need 1 more diamond"
+  },
+  "ORDER_FAIL": {
+    "tr": "İşlem tamamlanamadı. Tekrar dene.",
+    "en": "Could not complete this request. Retry."
   }
 }

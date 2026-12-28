@@ -93,7 +93,7 @@ def install(base, meta, out, archive=None):
     # receiving the publisher's AdMob/UMP audience configuration.
     meta.update(GADApplicationIdentifier="ca-app-pub-3940256099942544~1458002511",
                 GADDelayAppMeasurementInit=True, DLTestAdUnits=UNITS,
-                DLVerifiedCatalog=False, DLTestAdsEnabled=False,
+                DLVerifiedCatalog=True, DLTestAdsEnabled=False,
                 SKAdNetworkItems=[dict(SKAdNetworkIdentifier=i) for i in ids])
     if not sim and not (meta["DLVerifiedCatalog"] and meta["DLTestAdsEnabled"]):
         raise RuntimeError("Distribution is disabled until the publisher confirms the product and consent setup")

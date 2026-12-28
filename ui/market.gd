@@ -126,6 +126,7 @@ func open() -> void:
 
 
 func boost(which: String) -> void:
+	_notice = ""
 	origin = g.screen
 	kind = which
 	shop.notice = ""
@@ -274,7 +275,7 @@ func _card(id: String,i: int,y: float,h: float,w: float) -> void:
 				sub = t("NEED_GOLD",{"n":E.SEAS[id][0]-p.wallet.gold})
 		click = _equip.bind(id)
 	else:
-		title = t("NO_ADS") if id=="removeads" else "+"+str(count)+" "+t("UNIT_"+item.to_upper())
+		title = t("NO_ADS") if id=="removeads" else "+"+str(count)+" "+t("ONE_GEM" if item=="gems" and count==1 else "UNIT_"+item.to_upper())
 		if real:
 			sub = t("PAID_ONCE" if id=="removeads" else "FOR_USE")
 			disable = not shop.purchasable(id)
@@ -290,7 +291,7 @@ func _card(id: String,i: int,y: float,h: float,w: float) -> void:
 			act = ad_text(id)
 			click = shop.show_ad.bind(id)
 		else:
-			sub = _owned(id)
+			sub = _owned(id)+" · "+t("COST_GEM",{"n":E.BOOST_COST})
 			disable = p.wallet.gems<E.BOOST_COST
 			act = _boost_text()
 			click = _buy_boost.bind(id)
@@ -338,7 +339,7 @@ func _owned(which: String) -> String:
 
 func _boost_text() -> String:
 	if p.wallet.gems<E.BOOST_COST:
-		return t("NEED_GEMS",{"n":E.BOOST_COST-p.wallet.gems})
+		return t("ONE_SHORT" if p.wallet.gems==E.BOOST_COST-1 else "NEED_GEMS",{"n":E.BOOST_COST-p.wallet.gems})
 	return t("BOOST_PRICE",{"n":E.BOOST_COST})
 
 
@@ -361,7 +362,7 @@ func _dialog() -> void:
 	g._card(Rect2(20,y,w-40,470))
 	balances(38,y+16,w-76)
 	g._label("BoostTitle",Rect2(34,y+57,w-68,44),"+1 "+t("UNIT_"+kind.to_upper()),22)
-	g._label("Left",Rect2(35,y+103,w-70,30),_owned(kind),17)
+	g._label("Left",Rect2(35,y+103,w-70,30),_owned(kind)+" · "+t("COST_GEM",{"n":E.BOOST_COST}),17)
 	g._button("BuyBoost",Rect2(37,y+143,w-74,55),_boost_text(),"",_buy_boost.bind(kind),"gold",17).disabled = p.wallet.gems<E.BOOST_COST
 	g._button("Reward",Rect2(37,y+209,w-74,55),ad_text(kind),"",shop.show_ad.bind(kind),"done",17).disabled = not shop.ready_for(kind)
 	g._button("Diamonds",Rect2(37,y+275,w-74,55),t("GET_GEMS"),"",_select.bind(1),"sea",17)

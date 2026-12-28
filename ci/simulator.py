@@ -12,7 +12,8 @@ import time
 import uuid
 
 BUNDLE = "com.donerliman.oyun"
-RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+FAST = os.getenv("FAST_INTEL") == "true"
+RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-" + ("26-5" if FAST else "27-2")
 STORE = os.getenv("STORE_SCREENS") == "true"
 # Each folder is independent, including the two different iPhone captures.
 DEVICES = [
@@ -78,7 +79,7 @@ def launch(udid, folder, phase):
         return subprocess.Popen(
             ["xcrun", "simctl", "launch", "--console", udid, BUNDLE],
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-            env={**os.environ, "SIMCTL_CHILD_DONER_QA": phase, "SIMCTL_CHILD_DL_TOUR": "full" if STORE else "quick"})
+            env={**os.environ, "SIMCTL_CHILD_DONER_QA": phase, "SIMCTL_CHILD_DL_FAST": "yes" if FAST else "no", "SIMCTL_CHILD_DL_TOUR": "full" if STORE else "quick"})
 
 
 def drive(udid, folder, result):
@@ -124,13 +125,13 @@ def drive(udid, folder, result):
                 if event == "fail":
                     raise RuntimeError("Scenario failure: " + str(name))
                 if event == "network":
-                    if not row.get("denied"):
+                    if not (row.get("servicesOffline") if FAST else row.get("denied")):
                         raise RuntimeError("Network test failed: " + name)
                     result.setdefault("networkProbes", []).append(row)
                 elif event == "launch":
                     if not row.get("offline") or not result.get("networkProbes") or result["networkProbes"][-1]["name"] != phase:
                         raise RuntimeError("Missing network probe on " + phase)
-                    result.setdefault("outboundBlocked", {})[phase] = row["offline"]
+                    result.setdefault("servicesOffline" if FAST else "outboundBlocked", {})[phase] = row["offline"]
                     if name != phase or row["platform"] != "iOS" or row["version"] != "1.0.0":
                         raise RuntimeError("Wrong phase, platform or build")
                     result.setdefault("launchMs", {})[phase] = row["ms"]
@@ -244,7 +245,7 @@ def install(udid, app, folder, result):
         with log.open("a", encoding="utf8") as f:
             print(line, file=f)
 
-    record("booting iOS 27.2")
+    record("booting "+RUNTIME)
     boot = sim("bootstatus", udid, "-b", timeout=900)
     (folder / "boot.log").write_text(boot)
     record("bootstatus complete, installing simulator app")
@@ -268,7 +269,7 @@ def run_device(models, app, out, result):
     runtimes = json.loads(sim("list", "runtimes", "-j"))["runtimes"]
     runtime = next((r for r in runtimes if r["identifier"] == RUNTIME and r["isAvailable"]), None)
     if runtime is None:
-        raise RuntimeError("iOS 27.2 runtime unavailable: " +
+        raise RuntimeError(RUNTIME + " runtime unavailable: " +
                            ", ".join(r["identifier"] for r in runtimes if r["isAvailable"]))
     device = next((d for model in models for d in types if d["name"] == model), None)
     if device is None:
@@ -340,6 +341,8 @@ def main():
         if len(report["devices"]) == len(DEVICES) and all(
                 d.get("outboundBlocked") == {"play": True, "resume": True} for d in report["devices"]):
             report["networkIsolation"] = "godot_tcp_udp_dns_denied"
+        if FAST and report["passed"]:
+            report["networkIsolation"] = "store_and_ads_offline_only"
         (out / "simulator.json").write_text(json.dumps(report, indent=2) + "\n")
     return 0 if report["passed"] else 1
 

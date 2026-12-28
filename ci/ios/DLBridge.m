@@ -68,11 +68,11 @@ __attribute__((constructor)) static void installLimanBridge(void) {
     if (raw) {
         NSData *data = [NSData dataWithBytes:raw length:strlen(raw)];
         unsetenv("DL9_COMMAND");
-        NSDictionary *row = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+        NSDictionary *row = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
         if ([row isKindOfClass:NSDictionary.class]) [self handle:row];
     }
     if (_events.count && !getenv("DL9_EVENT")) {
-        NSData *data = [NSJSONSerialization dataWithJSONObject:_events.firstObject options:0 error:nil];
+        NSData *data = [NSJSONSerialization dataWithJSONObject:_events.firstObject options:0 error:NULL];
         NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
         if (json && setenv("DL9_EVENT",json.UTF8String,1)==0) [_events removeObjectAtIndex:0];
     }

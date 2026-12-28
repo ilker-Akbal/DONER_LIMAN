@@ -31,12 +31,12 @@ func _check(ok: bool, description: String) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 3 or args[0] not in ["write", "read"] or args[2].length() != 32 or not args[2].is_valid_hex_number():
+	if args.size() != 3 or args[0] not in ["write", "read", "quick"] or args[2].length() != 32 or not args[2].is_valid_hex_number():
 		printerr("Run tests/run.ps1 to pass an isolated save identifier.")
 		quit(2)
 		return
 	var save_path := "user://test-%s.cfg" % args[2]
-	var writing := args[0] == "write"
+	var writing := args[0] != "read"
 	if FileAccess.file_exists(save_path) == writing:
 		printerr("Unexpected test save state before ", args[0])
 		quit(2)
@@ -118,9 +118,19 @@ func _run() -> void:
 	print("Smallest center-to-center spacing: %.1f px" % smallest_spacing)
 	print("Smallest hit diameter: %.2f px. Minimum empty gap: %.2f px" % [smallest_diameter,nearest_margin])
 	_check(nearest_margin>0,"no touch target discs overlap")
+	# These unrelated scenarios exercise more undos than the starter grant.
+	# Only the isolated test profile receives extra inventory.
+	game.progress.wallet.undo = 16
 	await _check_input()
 	await _check_orders()
 	await _check_capacity()
+	if args[0]=="quick":
+		game.queue_free()
+		await _settle()
+		Progress.erase_profile(save_path)
+		print("Quick regression ",checks," checks, ",failures," failures")
+		quit(int(failures>0))
+		return
 	if writing:
 		await _replay_solutions()
 		_check(game.progress.completed.size()==162 and game.progress.balance()==162,
@@ -466,9 +476,12 @@ func _check_input() -> void:
 	_tap_action("T2", true)
 	await _idle()
 	_expect("--A-----", 1)
-	_press("Undo")
+	var left: int = game.progress.wallet.undo
+	_check(game._undo.disabled,"pure rotation is not a paid step")
+	game.undo()
 	await _idle()
-	_expect("-A------", 0)
+	_expect("--A-----", 1)
+	_check(left==game.progress.wallet.undo,"pure rotation preserves charges")
 	await _open_level(4)
 	_tap_action("T7", false)
 	await _idle()

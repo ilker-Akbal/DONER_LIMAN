@@ -87,8 +87,8 @@ func _cover() -> void:
 	var middle := content.get_center()
 	var top := middle.y-h*.5
 	var compact := h<825
-	var logo := Vector2(middle.x,top+maxf(158,h*(.249 if compact else .224)))
-	var fs := mini(int(w*(.15 if compact else .168)),85)
+	var logo := Vector2(middle.x,top+maxf(184,h*(.258 if compact else .241)))
+	var fs := mini(int(w*(.15 if compact else .168)),mini(85,int(h*.085)))
 	for i in 2:
 		var word := Locale.text("TITLE_TOP" if i==0 else "TITLE_BOTTOM")
 		var p := logo+Vector2.DOWN*(i-.5)*fs*.95

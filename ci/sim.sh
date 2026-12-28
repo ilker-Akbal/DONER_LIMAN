@@ -5,7 +5,14 @@ sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 triple="$arch-apple-ios15.0-simulator"
 xcrun swiftc -typecheck -swift-version 5 -target "$triple" -sdk "$sdk" ci/ios/DLStore.swift
 xcrun clang -fsyntax-only -fobjc-arc -fmodules -target "$triple" -isysroot "$sdk" -F"$WORK/sim/SDK" ci/ios/DLBridge.m
-bash ci/sim_engine.sh
+if [[ "${FAST_INTEL:-false}" == true ]]; then
+  [[ "$arch" == x86_64 ]]
+  lib="$WORK/sim/DonerLiman.xcframework/ios-arm64_x86_64-simulator/libgodot.a"
+  echo "70eb90ffd6dc850d3724a81e73368476cdcf5f8a98735f8306f20dbfd0951b5b  $lib" | shasum -a 256 -c
+  python3 ci/apple_arch.py "$WORK/sim" "$OUT"
+else
+  bash ci/sim_engine.sh
+fi
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$WORK/sim-data" CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \

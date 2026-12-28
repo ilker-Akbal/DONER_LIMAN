@@ -12,6 +12,8 @@ const ORBIT := .291
 const TURN_SECONDS := .22
 const TRANSFER_SECONDS := .205
 var _pulse := 0.0
+var _preview_origin := -1
+var _preview_point := Vector2.ZERO
 var _return_slot := -1
 var _return_from := Vector2.ZERO
 var _return_age := 0.0
@@ -118,6 +120,7 @@ func hit_at(pos: Vector2) -> String:
 
 func cancel_touch() -> void:
 	_down = -1
+	preview_undo(-1,-1,false)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -145,6 +148,17 @@ func _gui_input(event: InputEvent) -> void:
 	var key := hit_at(p)
 	if key != "":
 		requested.emit(key)
+
+
+func preview_undo(origin: int, current: int, docked: bool) -> void:
+	_preview_origin = origin
+	if origin>=0:
+		_preview_point = ship(current) if docked else slot(current)
+	queue_redraw()
+
+
+func returning() -> bool:
+	return _return_slot>=0
 
 
 func return_cargo(origin: int, destination: int, docked: bool) -> void:
@@ -191,6 +205,7 @@ func warn(i: int, reason: String) -> void:
 
 func animate(action: String, change: Dictionary, fast: bool) -> void:
 	guidance = ""
+	_preview_origin = -1
 	_return_slot = -1
 	_motion = action
 	_note = ""
@@ -367,7 +382,14 @@ func _draw() -> void:
 			if note!="":
 				var corner := p + (DIR[k%4]+DIR[(k+1)%4])*.086*unit
 				Manifest.mark(self,corner,note==Locale.text("SHIP_WAIT"),clampf(.059*unit,9,14))
-	if guidance!="" and _motion=="" and _note=="" and _legal.has(guidance):
+	if _preview_origin>=0:
+		var target := slot(_preview_origin)
+		draw_dashed_line(_preview_point,target,Art.INK,8,7,true)
+		draw_dashed_line(_preview_point,target,Art.GOLD,4,7,true)
+		Art.ring(self,_preview_point,unit*.135,Art.GOLD,5)
+		Art.disc(self,target,unit*.112,Art.WHITE)
+		Art.icon(self,"undo",target,unit*.08,Art.INK)
+	elif guidance!="" and _motion=="" and _note=="" and _legal.has(guidance):
 		_beacon()
 
 

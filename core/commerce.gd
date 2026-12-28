@@ -18,6 +18,7 @@ var pending := {}
 var entitled := false
 var privacy := false
 var online := false
+var native_answered := false
 var banner_ratio := 0.0
 var native := false
 var _queue := []
@@ -80,7 +81,14 @@ func _notification(what: int) -> void:
 
 
 func automatic() -> bool:
-	return entitled and not profile.wallet.no_ads
+	return entitled and not profile.wallet.no_ads and not _blocks_ads()
+
+
+func _blocks_ads() -> bool:
+	for row in _owed.values():
+		if row.get("sku","")=="removeads":
+			return true
+	return false
 
 
 func _sync_ads() -> void:
@@ -167,8 +175,10 @@ func receive(row: Dictionary) -> void:
 	var sku: String = row.get("sku","")
 	match row.event:
 		"online":
+			native_answered = true
 			online = row.value
 			if not online:
+				_banner = false
 				prices.clear()
 				banner_ratio = 0
 				states.clear()
@@ -204,6 +214,8 @@ func receive(row: Dictionary) -> void:
 			var fresh: bool = not profile.wallet.transactions.has(id)
 			if not profile.deliver(id,sku,row.get("revoked",false)):
 				_owed[id] = row
+				if sku=="removeads":
+					_sync_ads()
 				notice = "SAVE_FAILED"
 			else:
 				_owed.erase(id)

@@ -12,8 +12,10 @@ mkdir -p "$OUT" "$WORK"/{sim,device}
   echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 } | tee "$OUT/toolchain.txt"
 [[ "$(uname -m)" == "${SIM_ARCH:-arm64}" ]]
-[[ "$(xcodebuild -version | head -1)" == 'Xcode 27.2' ]]
-[[ "$(xcrun --sdk iphoneos --show-sdk-version)" == 27.2 ]]
+sdk=27.2
+if [[ "${FAST_INTEL:-false}" == true && "$1" == sim ]]; then sdk=26.5; fi
+[[ "$(xcodebuild -version | head -1)" == "Xcode $sdk" ]]
+[[ "$(xcrun --sdk iphoneos --show-sdk-version)" == "$sdk" ]]
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
 git diff --exit-code
 cd "$WORK"

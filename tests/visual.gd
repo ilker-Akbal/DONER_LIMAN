@@ -169,6 +169,8 @@ func _run() -> void:
 	_check(game.moves==1 and _crop(crossed)!=original,"single visible transfer")
 	_check(_contains(crossed,_world(game.board.slot(7)),game.board.unit*.09,Art.PALETTE.A),"cargo reached receiver")
 	game.undo()
+	while game.board._return_slot>=0:
+		await process_frame
 	_check(_crop(await _frame("undo"))==original,"undo restores all pixels of board")
 	_tap(_world(game.board.center(0)))
 	await _wait_for_move()
@@ -204,6 +206,8 @@ func _run() -> void:
 	await _wait_for_move()
 	_orders(await _frame("orders-one-complete"),24)
 	game.undo()
+	while game.board._return_slot>=0:
+		await process_frame
 	var restored := await _frame("orders-undo")
 	_orders(restored,24)
 	_check(_crop(first_pair)==_crop(restored),"two deliveries undone on board")

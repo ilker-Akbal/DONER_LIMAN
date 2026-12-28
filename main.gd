@@ -333,6 +333,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _go_back() -> void:
+	if commerce.active!="" or _transition.is_valid():
+		return
 	if screen in ["market","boost","confirm"]:
 		market.back()
 	elif screen=="result":
@@ -736,6 +738,8 @@ func _game() -> void:
 	var bw := (w-108)/3.0
 	var bottom := h-73
 	_undo = _button("Undo",Rect2(12,bottom,bw,60),_t("UNDO"),"undo",undo,"light",17)
+	_undo.button_down.connect(_preview_undo)
+	_undo.button_up.connect(board.preview_undo.bind(-1,-1,false))
 	_gear = _button("Settings",Rect2(20+bw,bottom,60,60),"","gear",show_settings)
 	_hint_button = _button("Hint",Rect2(88+bw,bottom,bw,60),_t("HINT"),"compass",show_hint,"gold",17)
 	_restart = _button("Restart",Rect2(w-12-bw,bottom,bw,60),_t("RESTART"),"restart",restart,"light",17)
@@ -888,7 +892,35 @@ func _settled() -> void:
 			board.confirm(_t("MULTI",{"n":_deliveries}) if _deliveries>1 else _t("DELIVERY"))
 
 
+func _undo_route(target: int, change: Dictionary) -> Array:
+	var action := _actions[target]
+	var source := int(action.substr(1))
+	if action.begins_with("T"):
+		var destination := rules.bridge_target(source)
+		var docked: bool = change.deliveries.has(destination)
+		if not docked:
+			for i in range(target+1,moves):
+				if _actions[i]=="R%d"%(destination>>2):
+					destination = (destination&~3)+((destination+1)%4)
+		return [source,destination,docked]
+	if not change.deliveries.is_empty():
+		var dock: int = change.deliveries[0]
+		return [(dock&~3)+((dock+3)%4),dock,true]
+	return []
+
+
+func _preview_undo() -> void:
+	if screen!="game" or _lost or busy or _meaningful.is_empty() or progress.wallet.undo==0:
+		return
+	var target: int = _meaningful.back()
+	var route := _undo_route(target,rules.apply(_history[target],_actions[target]))
+	if route.size()==3:
+		board.preview_undo(route[0],route[1],route[2])
+
+
 func undo() -> void:
+	if screen=="game" and is_instance_valid(board) and board.returning():
+		return
 	if busy or _meaningful.is_empty() or commerce.active!="" or screen not in ["game","result"]:
 		return
 	if progress.wallet.undo<1:
@@ -901,25 +933,13 @@ func _rewind(target: int, paid: bool) -> void:
 	if target<0 or target>=moves or not rules.consistent(_history[target]):
 		return
 	var action := _actions[target]
-	var source := int(action.substr(1))
-	var transfer := action.begins_with("T")
-	var destination := -1
-	var docked := false
+	var route := []
 	var change := rules.apply(_history[target],action)
 	if not change.ok or change.state!=(_history[target+1] if target+1<moves else state):
 		return
 	if paid:
-		if transfer:
-			destination = rules.bridge_target(source)
-			docked = change.deliveries.has(destination)
-			for i in range(target+1,moves):
-				if _actions[i]=="R%d"%(destination>>2):
-					destination = (destination&~3)+((destination+1)%4)
-		elif not change.deliveries.is_empty():
-			destination = change.deliveries[0]
-			source = (destination&~3)+((destination+3)%4)
-			docked = true
-		else:
+		route = _undo_route(target,change)
+		if route.size()!=3:
 			return
 		if not progress.spend_undo():
 			if screen=="game" and not _lost:
@@ -940,8 +960,8 @@ func _rewind(target: int, paid: bool) -> void:
 	else:
 		board.snap(state)
 		_refresh()
-	if paid and destination>=0:
-		board.return_cargo(source,destination,docked)
+	if paid:
+		board.return_cargo(route[0],route[1],route[2])
 	_sounds.play("move")
 
 
@@ -978,7 +998,7 @@ func _offer_rescue() -> void:
 		_button("Rescue",rect,"","",_watch_rescue,"done",16)
 	var b := _page.get_node("Rescue") as Pill
 	b.disabled = not commerce.ready_for("rescue")
-	b.caption = market.ad_text("rescue") if b.disabled else _t("RESCUE",{"n":_rescue_count})
+	b.caption = market.ad_text("rescue") if b.disabled else _t("RESCUE_ONE" if _rescue_count==1 else "RESCUE",{"n":_rescue_count})
 	b.accessibility_name = b.caption
 	b.queue_redraw()
 
@@ -1093,6 +1113,11 @@ func _result() -> void:
 			Art.gleam(seal,Vector2(80*i,-25),6)
 	)
 	_page.add_child(seal)
+	if _first_reward and not progress.reduced:
+		var badge: Label = _page.get_node("Reward")
+		badge.pivot_offset = badge.size*.5
+		badge.scale = Vector2(.76,.76)
+		badge.create_tween().tween_property(badge,"scale",Vector2.ONE,.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	timing.mark("ui_end")
 
 
