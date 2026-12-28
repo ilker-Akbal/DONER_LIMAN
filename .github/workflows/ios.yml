@@ -148,7 +148,14 @@ jobs:
         working-directory: ci/ios
         run: |
           set -euo pipefail
-          xcodebuild -scheme DLCatalog -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/catalog.log"
+          runtime=$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          available = {r["version"]:r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "iOS-" in r["identifier"]}
+          print(next(available[v] for v in ("18.5","18.6") if v in available))')
+          udid=$(xcrun simctl create DL-StoreKit com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$runtime")
+          trap 'xcrun simctl shutdown "$udid" || true; xcrun simctl delete "$udid" || true' EXIT
+          xcrun simctl boot "$udid"
+          xcodebuild -scheme DLCatalog -destination "platform=iOS Simulator,id=$udid" -destination-timeout 150 -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/catalog.log"
           test "$(grep -c 'STOREKIT_LOCAL ' "$RUNNER_TEMP/catalog.log")" -eq 8
   candidate:
     needs: [simulator, scenarios]
