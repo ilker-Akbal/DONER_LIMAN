@@ -4,10 +4,12 @@ import PackageDescription
 
 let package = Package(
     name: "DLCatalog",
-    platforms: [.macOS(.v14)],
+    platforms: [.iOS(.v15), .macOS(.v14)],
     products: [.library(name: "DLCatalog", targets: ["DLCatalog"])],
     targets: [
         .target(name: "DLCatalog", path: ".", exclude: ["PriceTests", "DLBridge.m", "DLProducts.storekit"], sources: ["DLStore.swift"]),
-        .testTarget(name: "PriceTests", dependencies: ["DLCatalog"], path: "PriceTests")
+        .testTarget(name: "PriceTests", dependencies: ["DLCatalog"], path: ".",
+                    exclude: ["DLStore.swift", "DLBridge.m"], sources: ["PriceTests"],
+                    resources: [.copy("DLProducts.storekit")])
     ]
 )

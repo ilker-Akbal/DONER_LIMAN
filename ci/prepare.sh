@@ -15,7 +15,9 @@ mkdir -p "$OUT" "$WORK"/{sim,device}
 sdk=27.2
 if [[ "${FALLBACK_SDK:-false}" == true && "$1" == device ]]; then sdk=26.5; fi
 if [[ "${FAST_INTEL:-false}" == true && "$1" == sim ]]; then sdk=26.5; fi
-[[ "$(xcodebuild -version | head -1)" == "Xcode $sdk" ]]
+toolchain=$sdk
+if [[ "${FALLBACK_SDK:-false}" == true && "$1" == device ]]; then toolchain=26.6; fi
+[[ "$(xcodebuild -version | head -1)" == "Xcode $toolchain" ]]
 [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == "$sdk" ]]
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
 git diff --exit-code

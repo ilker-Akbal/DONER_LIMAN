@@ -133,10 +133,12 @@ jobs:
     steps: *device_steps
   local_catalog:
     if: inputs.catalog_probe && github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
-    runs-on: macos-26-intel
+    # Run only the read-only pricing test on a separate iOS simulator.
+    # SKTestSession on the macOS 26.7 worker failed to save local test settings.
+    runs-on: macos-15
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
-    timeout-minutes: 8
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -146,7 +148,7 @@ jobs:
         working-directory: ci/ios
         run: |
           set -euo pipefail
-          xcodebuild -scheme DLCatalog -destination 'platform=macOS' -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/catalog.log"
+          xcodebuild -scheme DLCatalog -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/catalog.log"
           test "$(grep -c 'STOREKIT_LOCAL ' "$RUNNER_TEMP/catalog.log")" -eq 8
   candidate:
     needs: [simulator, scenarios]
@@ -161,7 +163,7 @@ jobs:
       contents: read
       actions: read
     env:
-      DEVELOPER_DIR: /Applications/Xcode_${{ inputs.fallback_sdk && '26.5' || '27.2' }}.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_${{ inputs.fallback_sdk && '26.6' || '27.2' }}.app/Contents/Developer
       FALLBACK_SDK: ${{ inputs.fallback_sdk }}
     timeout-minutes: 45
     steps:

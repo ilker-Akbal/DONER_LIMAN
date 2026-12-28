@@ -6,8 +6,7 @@ import XCTest
 final class Catalog: XCTestCase {
     // Local StoreKit in Xcode. Do not buy or restore anything or query live storefront accounts.
     func testTurkishProductPrices() async throws {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("DLProducts.storekit")
+        let file = try XCTUnwrap(Bundle.module.url(forResource: "DLProducts", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: file)
         session.resetToDefaultState()
         session.disableDialogs = true
@@ -18,6 +17,8 @@ final class Catalog: XCTestCase {
         let cents = ["diamonds20":1999, "diamonds60":4999, "diamonds150":9999, "diamonds400":19999,
                      "gold500":1999, "gold1500":4999, "gold4000":9999, "removeads":9999]
         let ids = Set(cents.keys.map { prefix + $0 })
+        XCTAssertEqual(session.storefront, "TUR")
+        guard session.storefront == "TUR" else { return }
         let products = try await Product.products(for: ids)
         XCTAssertEqual(Set(products.map { $0.id }), ids)
         XCTAssertEqual(products.count, 8)
