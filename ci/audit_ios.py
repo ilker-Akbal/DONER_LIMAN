@@ -22,7 +22,7 @@ PROFILE = "4f670edd-7932-4744-b626-3cca937fada6"
 CERT = "9ce56284e011bddf99a87baf36365e18066b105a5fa0d2b4da9ff9ca43770f90"
 FORBIDDEN = re.compile(
     r"\.(p8|p12|pfx|key|pem|cer|csr|keystore|jks)$|password\.txt$|signing-manifest|"
-    r"native_bridge|ios_scenario|admob|googleplaybilling|googlemobileads|userMessagingPlatform|"
+    r"native_bridge|ios_scenario|admob|googleplaybilling|\.storekit|"
     r"(^|/)(android|tests|tools|build|ci|addons|plugins|PlugIns)/", re.I)
 KEY_HEADER = re.compile(rb"-----BEGIN (?:ENCRYPTED |RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----\s+[A-Za-z0-9+/]{32}")
 REASONS = {"FileTimestamp": ["C617.1"], "DiskSpace": ["E174.1"], "SystemBootTime": ["35F9.1"]}
@@ -174,21 +174,29 @@ def privacy(app):
     manifests = {}
     for file in sorted(app.rglob("*.xcprivacy")):
         obj = plistlib.loads(file.read_bytes())
-        require(not any(obj.get(key) for key in ["NSPrivacyTracking", "NSPrivacyTrackingDomains",
-                                               "NSPrivacyCollectedDataTypes"]), "tracking or collection")
+        if file.parent == app:
+            require(not any(obj.get(k) for k in ["NSPrivacyTracking", "NSPrivacyTrackingDomains",
+                        "NSPrivacyCollectedDataTypes"]), "unexpected first-party collection")
+        else:
+            require(file.parent.name in {"GoogleMobileAdsPrivacy.bundle","UserMessagingPlatformPrivacy.bundle"}
+                    and obj.get("NSPrivacyCollectedDataTypes"), "unrecognized privacy resource")
         apis = obj.get("NSPrivacyAccessedAPITypes", [])
         reasons = {row["NSPrivacyAccessedAPIType"].removeprefix("NSPrivacyAccessedAPICategory"):
                    row["NSPrivacyAccessedAPITypeReasons"] for row in apis}
         require(len(apis) == len(reasons), "duplicate privacy categories")
         manifests[file.relative_to(app).as_posix()] = reasons
-    require(manifests == {"PrivacyInfo.xcprivacy": REASONS}, "unexpected privacy manifest or reasons")
+    require(manifests.get("PrivacyInfo.xcprivacy")==REASONS and len(manifests)==3, "privacy reasons or vendor manifests")
+    for vendor in ["GoogleMobileAds","UserMessagingPlatform"]:
+        name = vendor+"Privacy.bundle/PrivacyInfo.xcprivacy"
+        require(name in manifests,"missing "+vendor)
+        manifests[name] = plistlib.loads((app/name).read_bytes())
     return manifests
 
 
 def inspect(app, work):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "1.0.0"
-            and info["CFBundleVersion"] == "8", "bundle ID or version")
+            and info["CFBundleVersion"] == "9", "bundle ID or version")
     require(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"] and sorted(info["UIDeviceFamily"]) == [1, 2],
             "expected iPhone/iPad device app")
     for suffix in ("", "~ipad"):
@@ -197,14 +205,21 @@ def inspect(app, work):
     require(not any("UsageDescription" in key for key in info), "unexpected permission prompt")
     require((app / "Assets.car").stat().st_size > 0 and
             info["CFBundleIcons"]["CFBundlePrimaryIcon"].get("CFBundleIconName"), "compiled app icon")
+    from integrate import UNITS
+    require(info.get('DLTestAdUnits')==UNITS and info.get('DLVerifiedCatalog') and info.get('DLTestAdsEnabled'),"unverified catalog or ad configuration")
+    require(info.get("GADDelayAppMeasurementInit") and len(info["SKAdNetworkItems"])>=50, "consent gate and SKAdNetwork")
+    require(info["DTSDKName"].startswith("iphoneos27.") and info["DTXcode"].startswith("27"), "SDK or toolchain")
+    binary = (app/info["CFBundleExecutable"]).read_bytes()
+    for symbol in (b'DLStore',b'DLBridge',b'GADMobileAds',b'UMPConsentInformation',b'StoreKit',b'DL9_EVENT'):
+        require(symbol in binary, 'missing native component')
     frameworks = [f.name for f in app.rglob("*.framework")]
     require(not frameworks, "unexpected embedded plugin framework")
     packs = list(app.rglob("*.pck"))
     require(len(packs) == 1, "expected one game pack")
-    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 8, "sdk": info["DTSDKName"],
+    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 9, "sdk": info["DTSDKName"],
             "xcode": info["DTXcodeBuild"], "device_families": [1, 2], "orientation": "portrait",
             "app_icon": info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"],
-            "permission_descriptions": [], "embedded_frameworks": frameworks,
+            "storekit":2,"demoUnitsOnly":True,"ump":True,"permission_descriptions": [], "embedded_frameworks": frameworks,
             "privacy": privacy(app), "pck": audit_pck(packs[0]), "signing": signatures(app, work)}
 
 

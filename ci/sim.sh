@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 arch="$(uname -m)"
+sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+triple="$arch-apple-ios15.0-simulator"
+xcrun swiftc -typecheck -swift-version 5 -target "$triple" -sdk "$sdk" ci/ios/DLStore.swift
+xcrun clang -fsyntax-only -fobjc-arc -fmodules -target "$triple" -isysroot "$sdk" -F"$WORK/sim/SDK" ci/ios/DLBridge.m
 bash ci/sim_engine.sh
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \

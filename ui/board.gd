@@ -11,7 +11,17 @@ const DIR: Array[Vector2] = [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]
 const ORBIT := .291
 const TURN_SECONDS := .22
 const TRANSFER_SECONDS := .205
-var guidance := ""
+var _pulse := 0.0
+var _return_slot := -1
+var _return_from := Vector2.ZERO
+var _return_age := 0.0
+var guidance := "":
+	set(value):
+		guidance = value
+		_pulse = 0
+		if value!="" and not reduced:
+			set_process(true)
+		queue_redraw()
 signal requested(action: String)
 signal settled
 signal feedback(message: String)
@@ -137,7 +147,16 @@ func _gui_input(event: InputEvent) -> void:
 		requested.emit(key)
 
 
+func return_cargo(origin: int, destination: int, docked: bool) -> void:
+	_return_slot = origin
+	_return_from = ship(destination) if docked else slot(destination)
+	_return_age = 0.0
+	set_process(true)
+	queue_redraw()
+
+
 func snap(state: String) -> void:
+	_return_slot = -1
 	guidance = ""
 	_motion = ""
 	_note = ""
@@ -172,6 +191,7 @@ func warn(i: int, reason: String) -> void:
 
 func animate(action: String, change: Dictionary, fast: bool) -> void:
 	guidance = ""
+	_return_slot = -1
 	_motion = action
 	_note = ""
 	_note_life = 0
@@ -186,13 +206,22 @@ func animate(action: String, change: Dictionary, fast: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _return_slot>=0:
+		_return_age += delta
+		if _return_age>=.44:
+			_return_slot = -1
+	if guidance!="" and not reduced:
+		_pulse = fmod(_pulse+delta*1.25,1.0)
+	if _motion=="" and _note_life<=0 and _return_slot<0 and (guidance=="" or reduced):
+		set_process(false)
+		queue_redraw()
+		return
 	if _note_life > 0:
 		_note_life -= delta
 		if _note_life <= 0:
 			_note = ""
 			feedback.emit("")
-			set_process(false)
-			queue_redraw()
+		queue_redraw()
 		return
 	if _motion != "":
 		_time += delta
@@ -283,17 +312,6 @@ func _draw() -> void:
 			if display_state[k]=="-" and _motion=="":
 				Art.disc(self,slot(k),unit*.086,Color("#fff4d4"))
 				Art.icon(self,code,slot(k),unit*.06,Art.INK if strong else Art.PALETTE[code])
-	if _motion=="" and guidance!="" and _note=="":
-		var marked := int(guidance.substr(1))
-		var focus := slot(marked) if guidance[0]=="T" else center(marked)
-		var r := unit*.143
-		if guidance[0]=="R":
-			Art.disc(self,focus,unit*.122,Art.GOLD)
-			Art.icon(self,"turn",focus,unit*.083,Art.INK)
-		Art.ring(self,focus,r,Art.INK,7)
-		Art.ring(self,focus,r,Art.GOLD,4)
-		for side in [1,-1]:
-			Art.gleam(self,focus+Vector2(.113*side,-.113)*unit,.046*unit,Art.WHITE)
 	if _note!="":
 		var origin := slot(_note_slot)
 		Art.ring(self,origin,unit*.141,Art.INK,5)
@@ -304,6 +322,12 @@ func _draw() -> void:
 			continue
 		var dest := k
 		var p := slot(k)
+		if k==_return_slot:
+			var travel := clampf((_return_age-.095)/.32,0,1)
+			if not reduced:
+				p = _return_from.lerp(p,smoothstep(0.0,1.0,travel))-Vector2.DOWN*sin(PI*travel)*unit*.16
+				draw_dashed_line(_return_from,slot(k),Art.GOLD,4,6,true)
+			Art.ring(self,slot(k),unit*.137,Art.GOLD,5)
 		var scale_factor := 1.0
 		if turning and (k>>2)==idx:
 			dest = idx*4+(k+1)%4
@@ -343,3 +367,40 @@ func _draw() -> void:
 			if note!="":
 				var corner := p + (DIR[k%4]+DIR[(k+1)%4])*.086*unit
 				Manifest.mark(self,corner,note==Locale.text("SHIP_WAIT"),clampf(.059*unit,9,14))
+	if guidance!="" and _motion=="" and _note=="" and _legal.has(guidance):
+		_beacon()
+
+
+func _beacon() -> void:
+	var marked := int(guidance.substr(1))
+	var transfer := guidance[0]=="T"
+	var source := marked>>2 if transfer else marked
+	var dest := rules.bridge_target(marked) if transfer else -1
+	var focus := slot(marked) if transfer else center(source)
+	var pulse := .5 if reduced else .5-.5*cos(_pulse*TAU)
+	var yellow := Color("#ffff00") if strong else Art.GOLD
+	for i in rules.platform_count:
+		if i==source or i==(dest>>2):
+			Art.ring(self,center(i),unit*.432,Art.INK,7)
+			Art.ring(self,center(i),unit*.432,yellow if i==source else Art.WHITE,4)
+		else:
+			Art.disc(self,center(i),unit*.421,Color(0,.07,.16,.29))
+	if not transfer:
+		Art.disc(self,focus,unit*.124,yellow)
+		Art.icon(self,"turn",focus,unit*.095,Art.INK)
+	else:
+		var target := slot(dest)
+		var dir := focus.direction_to(target)
+		draw_dashed_line(focus,target,Art.INK,7,7,true)
+		draw_dashed_line(focus,target,yellow,4,7,true)
+		Art.ring(self,target,.117*unit,Art.WHITE,4)
+		var tip := focus.lerp(target,.52+pulse*.26)
+		var wing := dir.orthogonal()*.048*unit
+		var base := tip-dir*.05*unit
+		Art.stroke(self,[base+wing,tip,base-wing],Art.INK,10)
+		Art.stroke(self,[base+wing,tip,base-wing],yellow,6)
+	var r := unit*(.134+.018*pulse)
+	Art.ring(self,focus,r,Art.INK,9)
+	Art.ring(self,focus,r,yellow,5)
+	for side in [-1,1]:
+		Art.gleam(self,focus+Vector2(.11*side,-.11)*unit,.048*unit,Art.WHITE)

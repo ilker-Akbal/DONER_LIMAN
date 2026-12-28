@@ -79,7 +79,7 @@ func _migrations() -> void:
 		_check(not p.sound and p.fast,"Legacy preferences %d"%n)
 		_check(FileAccess.get_sha256(path+".bak")==old,"Original backed up %d"%n)
 		var cfg := ConfigFile.new()
-		_check(cfg.load(path)==OK and cfg.get_value("save","schema")==4,"Schema persisted %d"%n)
+		_check(cfg.load(path)==OK and cfg.get_value("save","schema")==Progress.SCHEMA,"Schema persisted %d"%n)
 		_check(p.compasses()==3+floori(n/3.0),"Legacy entitlement from unique IDs %d"%n)
 		var after := FileAccess.get_sha256(path)
 		p = Progress.new(path)
@@ -175,7 +175,7 @@ func _complete_v4() -> void:
 	for key in cfg.get_section_keys("preferences"):
 		retained = retained and cfg.get_value("preferences",key)==p.get(key)
 	var snapshot := ConfigFile.new()
-	_check(snapshot.load(path)==OK and snapshot.get_value("save","schema")==4,"Signed 0.4.0 migrated to schema 4")
+	_check(snapshot.load(path)==OK and snapshot.get_value("save","schema")==Progress.SCHEMA,"Signed 0.4.0 migrated to current schema")
 	for i in range(1,10):
 		retained = retained and cfg.get_value("repairs",str(i))==snapshot.get_value("repairs",str(i))
 	_check(retained and FileAccess.get_sha256(path+".bak")==before,"Every earlier score, preference and paid price retained")
@@ -211,7 +211,7 @@ func _economy() -> void:
 	_check(p.finish(1,8) and p.balance()==1,"First win equals one part")
 	var before := FileAccess.get_sha256(path)
 	_check(not p.finish(1,8) and not p.finish(1,9) and p.balance()==1 and
-		FileAccess.get_sha256(path)==before,"Repeated signal and worse replay leave file intact")
+		p.wallet.wins==3 and p.wallet.gold==120 and Progress.new(path).wallet.wins==3,"Replays count towards cadence but never duplicate rewards")
 	_check(not p.finish(1,1) and p.last_error==OK and p.balance()==1 and p.completed["1"]==1,
 		"Best score improved without paying a second reward")
 	p = Progress.new(path)

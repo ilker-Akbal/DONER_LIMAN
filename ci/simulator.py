@@ -12,11 +12,11 @@ import time
 import uuid
 
 BUNDLE = "com.donerliman.oyun"
-RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
 STORE = os.getenv("STORE_SCREENS") == "true"
 # Each folder is independent, including the two different iPhone captures.
 DEVICES = [
-    ("iPhone", ("iPhone 17",), (1206, 2622)),
+    ("iPhone", ("iPhone 17",), (1206, 2622)) if STORE else ("iPhoneMax", ("iPhone 17 Pro Max",), (1320, 2868)),
     ("iPad", ("iPad (A16)",), (1640, 2360)),
 ]
 if STORE:
@@ -35,6 +35,9 @@ SCREENS = {f"{lang}-{page}" for lang in ("tr", "en")
                         "guidance", "orders", "repaired")}
 SCREENS.update(("en-dead-end", "en-result", "en-reopened"))
 
+
+if not STORE:
+    SCREENS = {"cold-new", "cold-existing","tr-shop", "en-free", "en-undo", "en-guidance","en-loss","en-result"}
 
 def sim(*args, timeout=60, check=True):
     proc = subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True,
@@ -75,7 +78,7 @@ def launch(udid, folder, phase):
         return subprocess.Popen(
             ["xcrun", "simctl", "launch", "--console", udid, BUNDLE],
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-            env={**os.environ, "SIMCTL_CHILD_DONER_QA": phase})
+            env={**os.environ, "SIMCTL_CHILD_DONER_QA": phase, "SIMCTL_CHILD_DL_TOUR": "full" if STORE else "quick"})
 
 
 def drive(udid, folder, result):
@@ -86,7 +89,6 @@ def drive(udid, folder, result):
     foreground = False
     launched = False
     app = launch(udid, folder, phase)
-    startup_retried = False
     deadline = time.monotonic() + 4200
     progress_limit = time.monotonic() + 420
     try:
@@ -106,17 +108,7 @@ def drive(udid, folder, result):
                 events = next(data.rglob("qa-events.jsonl"), None)
             if events is None:
                 if app.poll() is not None:
-                    if startup_retried:
-                        raise RuntimeError("Repeated exit before the first event, inspect play.log")
-                    # A fresh iOS runtime can terminate the initial process during
-                    # graphics initialization. Never repeat a started scenario.
-                    startup_retried = True
-                    result["coldStartExit"] = app.returncode
-                    print("First launch exited before QA, retrying on the same installation", flush=True)
-                    (folder / "play.log").rename(folder / "first-launch.log")
-                    time.sleep(30)
-                    app = launch(udid, folder, phase)
-                    progress_limit = time.monotonic() + 420
+                    raise RuntimeError("Cold launch exited before first event")
                 continue
             rows = events.read_bytes().split(b"\n")[:-1]  # only complete lines
             if len(rows) == cursor and app.poll() is not None:
@@ -210,9 +202,9 @@ def drive(udid, folder, result):
                     probes = [p["name"] for p in result["networkProbes"]]
                     if probes != ["play", "before_stop", "resume", "after_reopen"]:
                         raise RuntimeError("Incomplete offline checks")
-                    if result.get("browserReturns") != LINKS:
+                    if STORE and result.get("browserReturns") != LINKS:
                         raise RuntimeError("Missing browser round trip")
-                    if result.get("storageTests") != ["tr", "en"]:
+                    if STORE and result.get("storageTests") != ["tr", "en"]:
                         raise RuntimeError("Missing bilingual save warnings")
                     result["persistence"] = row
                     result["backgroundResume"] = foreground
@@ -252,7 +244,7 @@ def install(udid, app, folder, result):
         with log.open("a", encoding="utf8") as f:
             print(line, file=f)
 
-    record("booting iOS 26.5")
+    record("booting iOS 27.2")
     boot = sim("bootstatus", udid, "-b", timeout=900)
     (folder / "boot.log").write_text(boot)
     record("bootstatus complete, installing simulator app")
@@ -276,7 +268,7 @@ def run_device(models, app, out, result):
     runtimes = json.loads(sim("list", "runtimes", "-j"))["runtimes"]
     runtime = next((r for r in runtimes if r["identifier"] == RUNTIME and r["isAvailable"]), None)
     if runtime is None:
-        raise RuntimeError("iOS 26.5 runtime unavailable: " +
+        raise RuntimeError("iOS 27.2 runtime unavailable: " +
                            ", ".join(r["identifier"] for r in runtimes if r["isAvailable"]))
     device = next((d for model in models for d in types if d["name"] == model), None)
     if device is None:
@@ -292,8 +284,6 @@ def run_device(models, app, out, result):
     result["udid"] = udid
     try:
         install(udid, app, folder, result)
-        if result["folder"] == "iPhoneMax":
-            time.sleep(40)  # Let initial SpringBoard setup finish before the first GL context.
         drive(udid, folder, result)
     except Exception:
         # Capture crash/launch diagnostics before the disposable device disappears.
@@ -338,7 +328,7 @@ def main():
         try:
             with (app / "Info.plist").open("rb") as f:
                 info = plistlib.load(f)
-            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "8":
+            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "9":
                 raise RuntimeError("Unexpected simulator app")
             run_device(models, app, out, result)
             result["passed"] = True

@@ -5,6 +5,7 @@ var glyph := ""
 var style := "light"
 var fs := 19
 var complete := false
+var stock := -1
 var strong := false
 
 
@@ -64,6 +65,11 @@ func _draw() -> void:
 			Art.icon(self,glyph,p-Vector2(tw*.5+7,0),fs*.59,ink)
 			p.x += fs*.61+5.5
 		Art.text(self,p,caption,fs,ink)
+	if stock>=0:
+		var point := Vector2(size.x-13,4)
+		var width := maxf(24,Art.BLACK.get_string_size(str(stock),HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+10)
+		Art.box(self,Rect2(point-Vector2(width*.5,12),Vector2(width,24)),Art.INK,12,Art.WHITE,2)
+		Art.text(self,point,str(stock),15,Art.WHITE if stock else Art.GOLD)
 	if complete:
 		var badge := front.end-Vector2(6,5)
 		Art.disc(self,badge,11,Art.INK)

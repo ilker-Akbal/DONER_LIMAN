@@ -109,7 +109,7 @@ func _shot(tag: String, page: String) -> void:
 		elif item is Label:
 			if not _check(item.get_visible_line_count()>=item.get_line_count(),"label clipped "+tag+" "+item.name):
 				return
-	if not _check(Locale.missing.is_empty() and tag.begins_with(Locale.lang+"-"),"language "+tag):
+	if not _check(Locale.missing.is_empty() and (tag.begins_with("cold-") or tag.begins_with(Locale.lang+"-")),"language "+tag):
 		return
 	await get_tree().create_timer(.18).timeout
 	# A static page may never emit another frame_post_draw in mobile
@@ -365,6 +365,67 @@ func _resume() -> void:
 	_event("pass","persisted",{"completed":p.completed,"compasses":p.compasses(),"repairs":p.bought(),"cards":p.cards.size()})
 
 
+func _quick(phase: String) -> void:
+	var p = game.progress
+	# No input, setting change, relaunch or foreground command before this ACK.
+	await _shot("cold-new" if phase=="play" else "cold-existing","menu")
+	if failed:
+		return
+	if phase=="resume":
+		if not _check(p.wallet.gold==120 and p.wallet.undo==2 and p.wallet.gems==5 and p.compasses()==2 and p.completed=={"1":1} and Locale.lang=="en","restart balances"):
+			return
+		if _offline("after_reopen"):
+			_event("pass","persisted",{"gold":p.wallet.gold,"undo":p.wallet.undo,"cards":p.cards.size()})
+		return
+	if not _check(p.completed.is_empty() and p.wallet.undo==3 and p.compasses()==3 and p.wallet.gold==100 and p.wallet.gems==5,"starting resources"):
+		return
+	game.set_language("tr")
+	await _settle()
+	await _press("Market")
+	await _shot("tr-shop","market")
+	await _press("Back")
+	game.set_language("en")
+	await _settle()
+	await _press("Market")
+	await _press("Tab6")
+	await _shot("en-free","market")
+	await _press("Back")
+	game.start_level(161)
+	await _settle()
+	var initial: String = game.state
+	for act in ["T1","R1","R0"]:
+		await _move(act,game.rules.apply(game.state,act).state)
+	await _press("Undo")
+	if not _check(game.moves==0 and game.state==initial and p.wallet.undo==2,"one transfer and trailing turns"):
+		return
+	await _shot("en-undo","game")
+	game.start_level(6)
+	await _settle()
+	await _move("T2","-A-B----C---")
+	if not _check(game._lost and game._solver.status=="impossible","definitive dead end"):
+		return
+	await _shot("en-loss","game")
+	await _press("Restart")
+	game.start_level(23)
+	await _settle()
+	await _press("Hint")
+	await _press("Request")
+	var until := Time.get_ticks_msec()+12000
+	while game.hints.status=="searching" and Time.get_ticks_msec()<until:
+		await get_tree().process_frame
+	if not _check(game.board.guidance=="R1" and p.compasses()==2,"card and balance"):
+		return
+	await _shot("en-guidance","game")
+	await _move("R1","-C---C-D11")
+	await _background()
+	game.start_level(0)
+	await _settle()
+	await _move("R0","----")
+	await _shot("en-result","result")
+	if _offline("before_stop") and not failed:
+		_event("relaunch")
+
+
 func _offline(phase: String) -> bool:
 	# Exercise Godot's actual socket API on the loopback interfaces. The QA
 	# engine denies opening IP sockets before a connection can be made.
@@ -383,8 +444,12 @@ func _run(phase: String) -> void:
 	if not offline:
 		return
 	await _settle()
-	await get_tree().create_timer(.6).timeout
 	game = get_tree().current_scene
+	var end := Time.get_ticks_msec()+30000
+	while game and not game.first_frame and Time.get_ticks_msec()<end:
+		await get_tree().process_frame
+	if not _check(game and game.first_frame and game.menu_drawn and not OS.low_processor_usage_mode,"first frame without input"):
+		return
 	_event("launch",phase,{"platform":OS.get_name(),"version":ProjectSettings.get_setting_with_override("application/config/version"),"offline":offline})
 	if not _check(game and game.screen=="menu" and game.levels.size()==162 and game.progress.repairs.size()==12,"startup and content"):
 		return
@@ -393,7 +458,9 @@ func _run(phase: String) -> void:
 		return
 	if not _check(not ResourceLoader.has_cached("res://core/native_bridge.gd"),"no Android bridge loaded"):
 		return
-	if phase=="play":
+	if OS.get_environment("DL_TOUR")=="quick":
+		await _quick(phase)
+	elif phase=="play":
 		await _play()
 	else:
 		await _resume()

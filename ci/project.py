@@ -1,4 +1,5 @@
 """Validate the exported Xcode source before starting a build."""
+from integrate import install
 import json, plistlib, re, struct, sys
 from pathlib import Path
 
@@ -15,7 +16,7 @@ text, n = re.subn(r'BlueprintIdentifier\s*=\s*"[0-9A-F]{24}"',
                   'BlueprintIdentifier = "'+targets[0]+'"',scheme.read_text())
 assert n==4
 scheme.write_text(text)
-for setting in ['MARKETING_VERSION = 1.0.0;', 'CURRENT_PROJECT_VERSION = 8;',
+for setting in ['MARKETING_VERSION = 1.0.0;', 'CURRENT_PROJECT_VERSION = 9;',
                 'PROVISIONING_PROFILE_SPECIFIER = "Doner Liman App Store";',
                 'DEVELOPMENT_TEAM = 4WNJT722WH;', 'PRODUCT_BUNDLE_IDENTIFIER = com.donerliman.oyun;',
                 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;', 'PrivacyInfo.xcprivacy in Resources']:
@@ -39,10 +40,11 @@ for key in ('CFBundleIcons','CFBundleIcons~ipad'):
         del meta[key]  # actool supplies the compiled asset catalog entries.
 for key in ('UISupportedInterfaceOrientations','UISupportedInterfaceOrientations~ipad'):
     assert meta[key] == ['UIInterfaceOrientationPortrait']
+install(base, meta, out)
 info.write_bytes(plistlib.dumps(meta))
 icon = app/'Images.xcassets/AppIcon.appiconset/Icon-1024.png'
 assert struct.unpack('>II',icon.read_bytes()[16:24]) == (1024,1024)
 print('Verified', target, 'Xcode project, identity, orientation, icon, privacy and isolation')
 (out/f'project-{target}.json').write_text(json.dumps(
     {'target':target,'privacy':manifest,'orientation':'portrait','appIcon':icon.name,
-     'permissionPrompts':[], 'testHarness':target=='sim','nativeBridge':False}, indent=2))
+     'permissionPrompts':[], 'testHarness':target=='sim','nativeBridge':True,'testAdUnitsOnly':True}, indent=2))

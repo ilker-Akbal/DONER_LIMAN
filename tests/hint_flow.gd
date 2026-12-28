@@ -81,9 +81,10 @@ func run():
 	check(not game._hint_visible and game.board.guidance=="","end of card")
 	button("Undo")
 	await process_frame
-	button("Undo")
-	await process_frame
-	check(game.state==before,"full undo")
+	check(game.progress.wallet.undo==2 and game.moves==2,"undo stops immediately before the transfer")
+	game.restart()
+	await move("T8")
+	check(game.state==before,"free restart returns to saved hint")
 	await ask()
 	check(game.progress.compasses()==2 and game.board.guidance=="R4","free after undo")
 	game.queue_free()
@@ -113,8 +114,9 @@ func run():
 	var proof: Dictionary = game.levels[109].decision
 	for act in proof.prefix+[proof.bad]:
 		await move(act)
-	await ask()
-	check(game.progress.compasses()==1 and game._hint_msg==game._t("HINT_IMPOSSIBLE"),"no charge for proven dead end")
+	while game._solver.status=="searching":
+		await process_frame
+	check(game.progress.compasses()==1 and game._lost,"no charge for proven dead end")
 	var stale := Hints.new()
 	stale.begin(110,game.rules,game.rules.initial,24000,game.levels[109].solution)
 	while stale.status=="searching":
@@ -128,8 +130,8 @@ func run():
 	check(game._hint_visible and game.progress.compasses()==0,"saved card available with empty balance")
 	game.start_level(0)
 	button("Hint")
-	check(game._page.get_node("Request").disabled,"no unpaid purchase")
-	button("Back")
+	check(game.screen=="boost" and game._page.get_node("BuyBoost").disabled,"no unpaid purchase")
+	button("Close")
 	await move("R0")
 	check(game.screen=="result" and game.progress.balance()==1 and game.progress.compasses()==0,"play independent of compass")
 	# Let the dummy audio driver finish the final two clips before teardown.

@@ -10,10 +10,6 @@ on:
         description: Run simulator tests without distribution or signing
         type: boolean
         default: true
-      intel_simulator:
-        description: Use standard macOS 26 Intel runners
-        type: boolean
-        default: false
       store_screens:
         description: Test all three App Store display sizes
         type: boolean
@@ -27,14 +23,14 @@ concurrency:
   group: ios-release
   cancel-in-progress: false
 env:
-  SIM_ARCH: ${{ inputs.intel_simulator && 'x86_64' || 'arm64' }}
-  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  SIM_ARCH: arm64
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   OUT: ${{ github.workspace }}/results
   WORK: ${{ github.workspace }}/build/ios-qa
 jobs:
   simulator:
     if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha && (inputs.simulator_only || inputs.recipient != '')
-    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 95
     permissions:
       contents: read
@@ -59,17 +55,18 @@ jobs:
             results/toolchain.txt
             results/architecture-sim.json
             results/project-sim.json
+            results/sdk-sim.json
           retention-days: 7
           compression-level: 1
           if-no-files-found: error
   scenarios:
     needs: simulator
-    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 105
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON(inputs.store_screens && '["iPhone","iPad13"]' || '["iPhone","iPad"]') }}
+        device: ${{ fromJSON(inputs.store_screens && '["iPhone","iPad13"]' || '["iPhoneMax","iPad"]') }}
     steps: &device_steps
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -111,7 +108,7 @@ jobs:
   large_iphone:
     needs: simulator
     if: inputs.store_screens
-    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 105
     strategy:
       matrix:
@@ -123,7 +120,7 @@ jobs:
       !cancelled() && !inputs.simulator_only && inputs.recipient != '' &&
       needs.simulator.result == 'success' &&
       needs.scenarios.result == 'success'
-    runs-on: ${{ inputs.intel_simulator && 'macos-26-intel' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -155,6 +152,7 @@ jobs:
             results/ipa.json
             results/identity.json
             results/project-device.json
+            results/sdk-device.json
             results/architecture-device.json
             results/toolchain.txt
           retention-days: 7

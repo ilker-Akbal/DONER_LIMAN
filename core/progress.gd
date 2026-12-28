@@ -1,8 +1,10 @@
 extends RefCounted
 ## One positive best score per level is also the permanent first-clear receipt.
 ## Repair receipts keep the price actually paid, even if future prices change.
-const SCHEMA := 4
-const START_COMPASSES := 3
+const E = preload("res://core/economy.gd")
+const SCHEMA := 5
+const START_COMPASSES := E.START_COMPASSES
+var wallet := E.initial(0)
 const LEGACY_MAX := 54
 const MAX_LEVEL := 162
 const CATALOG := "res://levels/repairs.json"
@@ -90,7 +92,7 @@ func _read(path: String) -> ConfigFile:
 		if not cfg.has_section("completed") and not cfg.has_section("preferences"):
 			return null
 	else:
-		if cfg.get_value("save","schema",0) not in [3, SCHEMA]:
+		if cfg.get_value("save","schema",0) not in [3, 4, SCHEMA]:
 			_locked = true
 			last_error = ERR_FILE_UNRECOGNIZED
 			return null
@@ -98,7 +100,8 @@ func _read(path: String) -> ConfigFile:
 			return null
 
 	var scores := {}
-	var current: bool = cfg.get_value("save","schema",0)==SCHEMA
+	var version: int = cfg.get_value("save","schema",0)
+	var current := version>=4
 	var limit := LEGACY_MAX if legacy else (MAX_LEVEL if current else 108)
 	for key in cfg.get_section_keys("completed") if cfg.has_section("completed") else []:
 		var count = cfg.get_value("completed",key)
@@ -123,6 +126,9 @@ func _read(path: String) -> ConfigFile:
 				return null
 			receipts[key] = cost
 			available -= cost
+	var loaded = cfg.get_value("economy","wallet",null) if version==SCHEMA else E.initial(scores.size())
+	if not E.valid(loaded):
+		return null
 	if current:
 		var ads = cfg.get_value("compass","ads",{})
 		var purchases = cfg.get_value("compass","cards",{})
@@ -140,21 +146,22 @@ func _read(path: String) -> ConfigFile:
 			for step in purchases[id]:
 				if not step is String:
 					return null
-		var earned := floori(scores.size()/3.0)
+		var earned := floori(float(scores.size())/E.COMPASS_EVERY)
 		if cfg.get_value("compass","initial",-1)!=START_COMPASSES or cfg.get_value("compass","earned",-1)!=earned:
 			return null
-		if cfg.get_value("compass","spent",-1)!=purchases.size() or purchases.size()>START_COMPASSES+earned+ads.size():
+		if cfg.get_value("compass","spent",-1)!=purchases.size() or purchases.size()>START_COMPASSES+earned+ads.size()+loaded.compass:
 			return null
 		cards = purchases
 		ad_rewards = ads
 		supporter_receipt = supporter
+	wallet = loaded
 	completed = scores
 	_paid = receipts
 	return cfg
 
 
 func compasses() -> int:
-	return START_COMPASSES + floori(completed.size()/3.0) + ad_rewards.size() - cards.size()
+	return START_COMPASSES + floori(float(completed.size())/E.COMPASS_EVERY) + int(wallet.compass) + ad_rewards.size() - cards.size()
 
 
 static func _hash_ok(value: Variant) -> bool:
@@ -216,12 +223,102 @@ func finish(level_id: int, count: int) -> bool:
 		return false
 	var key := str(level_id)
 	var first := not completed.has(key)
-	if not first and completed[key]<=count:
-		last_error = OK
-		return false
 	var scores := completed.duplicate()
-	scores[key] = count
-	return _commit(scores,_paid) and first
+	scores[key] = mini(count,completed.get(key,count))
+	var next := wallet.duplicate(true)
+	next.wins += 1
+	if first:
+		next.gold += E.CLEAR_GOLD
+		if scores.size()%E.GEM_EVERY==0:
+			next.gems += 1
+	return _save_wallet(next,scores) and first
+
+
+func _save_wallet(next: Dictionary, scores:=completed) -> bool:
+	if not E.valid(next):
+		return false
+	var before := wallet
+	wallet = next
+	if _commit(scores,_paid):
+		return true
+	wallet = before
+	return false
+
+
+func boost(kind: String) -> bool:
+	if kind not in ["undo","compass"] or wallet.gems<E.BOOST_COST:
+		return false
+	var next := wallet.duplicate(true)
+	next.gems -= E.BOOST_COST
+	next[kind] += 1
+	return _save_wallet(next)
+
+
+func spend_undo() -> bool:
+	if wallet.undo<=0:
+		return false
+	var next := wallet.duplicate(true)
+	next.undo -= 1
+	return _save_wallet(next)
+
+
+func sea(key: String) -> bool:
+	if not E.SEAS.has(key):
+		return false
+	var next := wallet.duplicate(true)
+	if not next.owned.has(key):
+		if next.gold<E.SEAS[key][0]:
+			return false
+		next.gold -= E.SEAS[key][0]
+		next.owned[key] = true
+	next.sea = key
+	return _save_wallet(next)
+
+
+# Called only by the StoreKit verification handler. A replay can safely be
+# acknowledged even after termination between the disk commit and finish().
+func deliver(id: String, product: String, revoked:=false) -> bool:
+	if not E.PACKS.has(product) or not id.is_valid_int() or id.is_empty():
+		return false
+	var next := wallet.duplicate(true)
+	if next.transactions.has(id):
+		if next.transactions[id]!=product:
+			return false
+		if product!="removeads" or next.no_ads!=revoked:
+			return true
+	next.transactions[id] = product
+	if product=="removeads":
+		next.no_ads = not revoked
+	elif not revoked:
+		var item: Array = E.PACKS[product]
+		next[item[0]] += item[1]
+	return _save_wallet(next)
+
+
+func can_reward(now: int) -> bool:
+	return now-wallet.last_reward>=E.REWARD_WAIT and (E.REWARD_DAILY==0 or wallet.day!=floori(now/86400.0) or wallet.today<E.REWARD_DAILY)
+
+
+func mark_ad(now: int) -> bool:
+	var next := wallet.duplicate(true)
+	next.last_ad = now
+	return _save_wallet(next)
+
+
+func earn(kind: String, impression: String, now: int) -> bool:
+	if not E.REWARDS.has(kind) or impression.is_empty():
+		return false
+	var receipt := impression.sha256_text()
+	if wallet.rewards.has(receipt):
+		return wallet.rewards[receipt]==kind
+	var next := wallet.duplicate(true)
+	next.rewards[receipt] = kind
+	next[kind] += E.REWARDS[kind]
+	next.last_reward = now
+	var day := floori(now/86400.0)
+	next.today = next.today+1 if next.day==day else 1
+	next.day = day
+	return _save_wallet(next)
 
 
 func buy(id: int) -> bool:
@@ -292,8 +389,9 @@ func _encode(scores: Dictionary, receipts: Dictionary) -> String:
 	var start := Time.get_ticks_usec()
 	var cfg := ConfigFile.new()
 	cfg.set_value("save","schema",SCHEMA)
+	cfg.set_value("economy","wallet",wallet)
 	cfg.set_value("compass","initial",START_COMPASSES)
-	cfg.set_value("compass","earned",floori(scores.size()/3.0))
+	cfg.set_value("compass","earned",floori(float(scores.size())/E.COMPASS_EVERY))
 	cfg.set_value("compass","ads",ad_rewards)
 	cfg.set_value("compass","cards",cards)
 	cfg.set_value("compass","spent",cards.size())

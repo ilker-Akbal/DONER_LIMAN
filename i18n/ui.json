@@ -706,5 +706,257 @@
   "MAIN_DONE": {
     "tr": "Ana liman tamamlandı",
     "en": "Main harbor restored"
+  },
+  "SHOP": {
+    "tr": "Mağaza",
+    "en": "Shop"
+  },
+  "UNIT_GOLD": {
+    "tr": "Altın",
+    "en": "Gold"
+  },
+  "UNIT_GEMS": {
+    "tr": "Elmas",
+    "en": "Diamonds"
+  },
+  "UNIT_UNDO": {
+    "tr": "Geri Al",
+    "en": "Undo"
+  },
+  "UNIT_COMPASS": {
+    "tr": "Pusula",
+    "en": "Compass"
+  },
+  "STRANDED": {
+    "tr": "Çıkmaz! Yükler limana ulaşamıyor.",
+    "en": "Dead end! Cargo cannot reach the port."
+  },
+  "FREE_RESET": {
+    "tr": "Ücretsiz yeniden başlat",
+    "en": "Restart for free"
+  },
+  "RESCUE": {
+    "tr": "Reklam izle · {n} hamle geri al",
+    "en": "Watch ad · Rewind {n} moves"
+  },
+  "CLEAR_PAY": {
+    "tr": "+1 parça · +{n} altın",
+    "en": "+1 part · +{n} gold"
+  },
+  "AD_PREF": {
+    "tr": "Reklam tercihleri",
+    "en": "Ad choices"
+  },
+  "AD_PLAY": {
+    "tr": "Reklam gösteriliyor",
+    "en": "Playing ad"
+  },
+  "AD_MISS": {
+    "tr": "Reklam açılamadı. Tekrar deneyebilirsin.",
+    "en": "No ad available. Try again later."
+  },
+  "WAIT_STORE": {
+    "tr": "App Store yanıtı bekleniyor…",
+    "en": "Waiting for the App Store…"
+  },
+  "ASK_PENDING": {
+    "tr": "Onay bekleniyor",
+    "en": "Pending approval"
+  },
+  "ENTITLEMENT_END": {
+    "tr": "Satın alma hakkı sona erdi.",
+    "en": "Purchase revoked."
+  },
+  "NO_NET": {
+    "tr": "Çevrim dışı · Kayıtlı hakların kullanılabilir.",
+    "en": "Offline · Your saved items are available."
+  },
+  "DELIVERED": {
+    "tr": "Satın alma kaydedildi.",
+    "en": "Purchase saved."
+  },
+  "EARNED": {
+    "tr": "Ödülün kaydedildi!",
+    "en": "Reward saved!"
+  },
+  "TOP_PICKS": {
+    "tr": "Vitrin",
+    "en": "Featured"
+  },
+  "BOOST_TAB": {
+    "tr": "Destek",
+    "en": "Boosts"
+  },
+  "THEME_TAB": {
+    "tr": "Denizler",
+    "en": "Seas"
+  },
+  "REMOVE_TAB": {
+    "tr": "Reklamsız",
+    "en": "Ad-free"
+  },
+  "FREE_TAB": {
+    "tr": "Ücretsiz ödüller",
+    "en": "Free rewards"
+  },
+  "PERMANENT": {
+    "tr": "Kalıcı",
+    "en": "Permanent"
+  },
+  "NO_ADS": {
+    "tr": "Reklamları Kaldır",
+    "en": "Remove Ads"
+  },
+  "NO_ADS_NOTE": {
+    "tr": "Alt şerit ve bölüm geçiş reklamlarını kalıcı olarak kaldırır. İsteğe bağlı ödüllü reklamlar açık kalır.",
+    "en": "Permanently removes banners and ads between levels. Optional rewarded ads remain available."
+  },
+  "VIEW_AD": {
+    "tr": "İzle ve kazan",
+    "en": "Watch to earn"
+  },
+  "AD_BUSY": {
+    "tr": "Yükleniyor…",
+    "en": "Loading…"
+  },
+  "AD_UNREADY": {
+    "tr": "Reklam yok",
+    "en": "No ad available"
+  },
+  "AD_OFFLINE": {
+    "tr": "Bağlantı yok",
+    "en": "Offline"
+  },
+  "NEED_GEMS": {
+    "tr": "{n} elmas eksik",
+    "en": "Need {n} more diamonds"
+  },
+  "NEED_GOLD": {
+    "tr": "{n} altın eksik",
+    "en": "Need {n} more gold"
+  },
+  "GET_GEMS": {
+    "tr": "Elmas paketleri",
+    "en": "Diamond packs"
+  },
+  "BOOST_PRICE": {
+    "tr": "{n} elmas ile al",
+    "en": "Buy for {n} diamonds"
+  },
+  "OWNED_NUM": {
+    "tr": "Sende {n} tane var",
+    "en": "You have {n}"
+  },
+  "ACQUIRED": {
+    "tr": "Sende var",
+    "en": "Owned"
+  },
+  "EQUIP": {
+    "tr": "Kullan",
+    "en": "Equip"
+  },
+  "APPLIED": {
+    "tr": "Seçili",
+    "en": "Equipped"
+  },
+  "SAMPLE": {
+    "tr": "Önizleme",
+    "en": "Preview"
+  },
+  "FETCH": {
+    "tr": "Yenile",
+    "en": "Retry"
+  },
+  "QUOTE_MISSING": {
+    "tr": "Fiyat yok",
+    "en": "No price"
+  },
+  "APP_PAY": {
+    "tr": "App Store ile al",
+    "en": "Buy on App Store"
+  },
+  "CONFIRM_TITLE": {
+    "tr": "Satın almayı onayla",
+    "en": "Confirm purchase"
+  },
+  "BUY_NOW": {
+    "tr": "Satın al",
+    "en": "Buy"
+  },
+  "PAID_ONCE": {
+    "tr": "Tek seferlik satın alma",
+    "en": "One-time purchase"
+  },
+  "FOR_USE": {
+    "tr": "Oyun içi bakiye",
+    "en": "In-game currency"
+  },
+  "SEA_HOME": {
+    "tr": "Liman mavisi",
+    "en": "Harbour blue"
+  },
+  "SEA_LAGOON": {
+    "tr": "Mercan koyu",
+    "en": "Emerald cove"
+  },
+  "SEA_CORAL": {
+    "tr": "Gün batımı",
+    "en": "Sunset bay"
+  },
+  "SEA_ICE": {
+    "tr": "Buz fiyordu",
+    "en": "Ice fjord"
+  },
+  "SEA_LAVENDER": {
+    "tr": "Leylak adası",
+    "en": "Lilac island"
+  },
+  "SEA_AMBER": {
+    "tr": "Kehribar",
+    "en": "Amber coast"
+  },
+  "SEA_AURORA": {
+    "tr": "Kutup ışığı",
+    "en": "Northern lights"
+  },
+  "CLOSE_PANEL": {
+    "tr": "Kapat",
+    "en": "Close"
+  },
+  "INVALID_ORDER": {
+    "tr": "İşlem doğrulanamadı. Ürün verilmedi.",
+    "en": "Purchase not verified. No item granted."
+  },
+  "NO_REMOVE": {
+    "tr": "Geri yüklenecek kalıcı ürün yok.",
+    "en": "No permanent purchase to restore."
+  },
+  "RESTORED_ADS": {
+    "tr": "Reklamsız kullanım geri yüklendi.",
+    "en": "Ad removal restored."
+  },
+  "SAVE_LATER": {
+    "tr": "Kayıt başarısız. Alan aç ve yeniden dene.",
+    "en": "Save failed. Free space and retry."
+  },
+  "AD_PAUSE": {
+    "tr": "Daha sonra dene",
+    "en": "Try again later"
+  },
+  "SHOP_MESSAGE": {
+    "tr": "Elmasla destek, altınla yeni denizler al.",
+    "en": "Use diamonds for boosts and gold for new seas."
+  },
+  "MY_SEA": {
+    "tr": "Varsayılan deniz",
+    "en": "Default sea"
+  },
+  "PREV_TAB": {
+    "tr": "Önceki ürünler",
+    "en": "Previous offers"
+  },
+  "NEXT_TAB": {
+    "tr": "Sonraki ürünler",
+    "en": "Next offers"
   }
 }

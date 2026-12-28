@@ -3664,3 +3664,10 @@ https://github.com/godotengine/godot/blob/4.7.2-stable/thirdparty/graphite/COPYI
     License, as published by the Free Sofware Foundation; either version
     2 of the license or (at your option) any later version.
 */
+
+iOS mağaza ve reklam bileşenleri / iOS store and advertising components
+Apple StoreKit 2 · https://developer.apple.com/storekit/
+Google Mobile Ads SDK for iOS 13.13.0 · Google LLC
+Google User Messaging Platform 3.1.0 · Google LLC
+https://developers.google.com/admob/ios/terms
+https://developers.google.com/admob/ios/privacy

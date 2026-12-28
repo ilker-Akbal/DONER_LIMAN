@@ -1,6 +1,13 @@
 extends Control
 const Locale = preload("res://core/locale.gd")
 const Art = preload("res://ui/art.gd")
+const E = preload("res://core/economy.gd")
+var theme_id := "home":
+	set(value):
+		if theme_id!=value:
+			theme_id = value
+			_update_palette()
+			queue_redraw()
 var menu := false
 var content := Rect2()
 var sea := GradientTexture2D.new()
@@ -24,7 +31,11 @@ func _init() -> void:
 func _update_palette() -> void:
 	# The header still uses dark ink. Preserve a light horizon above it;
 	# no overlay or modulation ever reaches the board, orders or controls.
-	if evening:
+	if theme_id!="home" and E.SEAS.has(theme_id):
+		var row: Array = E.SEAS[theme_id]
+		sea.gradient.colors = PackedColorArray([Color(row[1]),Color(row[2]),Color(row[3]),Color(row[4])])
+		sea.gradient.offsets = PackedFloat32Array([0.0,.27,.56,1.0])
+	elif evening:
 		sea.gradient.colors = PackedColorArray([Color("#ffe3ad"),Color("#ffa494"),Color("#92669d"),Color("#354176")])
 		sea.gradient.offsets = PackedFloat32Array([0.0,.27,.52,1.0])
 	else:
@@ -76,8 +87,8 @@ func _cover() -> void:
 	var middle := content.get_center()
 	var top := middle.y-h*.5
 	var compact := h<825
-	var logo := Vector2(middle.x,top+h*(.218 if compact else .195))
-	var fs := mini(int(w*(.17 if compact else .193)),85)
+	var logo := Vector2(middle.x,top+maxf(158,h*(.249 if compact else .224)))
+	var fs := mini(int(w*(.15 if compact else .168)),85)
 	for i in 2:
 		var word := Locale.text("TITLE_TOP" if i==0 else "TITLE_BOTTOM")
 		var p := logo+Vector2.DOWN*(i-.5)*fs*.95

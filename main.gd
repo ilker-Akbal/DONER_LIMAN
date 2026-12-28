@@ -13,7 +13,21 @@ const Locale = preload("res://core/locale.gd")
 const Timing = preload("res://core/timing.gd")
 const Hints = preload("res://core/hints.gd")
 const Services = preload("res://core/services.gd")
+const E = preload("res://core/economy.gd")
+const Commerce = preload("res://core/commerce.gd")
+const Market = preload("res://ui/market.gd")
 const PAGE_SIZE := 18
+var commerce := Commerce.new()
+var market := Market.new()
+var _actions: Array[String] = []
+var _meaningful: Array[int] = []
+var _turn_id := 0
+var _rescue_count := 0
+var _rescue_check: Solver
+var _interstitial_due := false
+var _transition := Callable()
+var _lost := false
+var _refresh_pending := false
 # Only fixed HTTPS destinations. Saves and translations cannot override them.
 const IOS_LINKS := {
 	"tr": {
@@ -78,6 +92,45 @@ var _purchase_error := false
 var _port: Port
 
 
+var _layout_key := []
+var menu_drawn := false
+var first_frame := false
+
+
+func _enter_tree() -> void:
+	print("DL_BOOT start ",Time.get_ticks_msec())
+	if OS.has_feature("ios"):
+		OS.low_processor_usage_mode = false
+
+
+func _menu_draw() -> void:
+	if menu_drawn or screen!="menu" or not _area.has_area() or not _page.has_node("Play"):
+		return
+	menu_drawn = true
+	print("DL_BOOT menu_draw ",Time.get_ticks_msec())
+	RenderingServer.frame_post_draw.connect(_presented,CONNECT_ONE_SHOT)
+
+
+func _presented() -> void:
+	first_frame = true
+	print("DL_BOOT usable_frame ",Time.get_ticks_msec())
+	_start_services.call_deferred()
+
+
+func _start_services() -> void:
+	if not is_inside_tree():
+		return
+	timing.mark("audio_start")
+	if not _sounds.is_inside_tree():
+		add_child(_sounds)
+	timing.mark("audio_end")
+	timing.mark("service_start")
+	services.setup(progress)
+	timing.mark("service_end")
+	services.changed.connect(_services_changed)
+	commerce.begin()
+
+
 func _ready() -> void:
 	timing.mark("ready_start")
 	auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
@@ -89,25 +142,28 @@ func _ready() -> void:
 	levels = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json"))
 	timing.mark("data_end")
 	progress = Progress.new(save_path)
+	commerce.setup(progress)
+	add_child(commerce)
+	market.bind_game(self)
+	commerce.changed.connect(_commerce_changed)
+	commerce.rescued.connect(_rescue)
 	services = Services.new()
 	add_child(services)
-	timing.mark("service_start")
-	services.setup(progress)
-	timing.mark("service_end")
-	services.changed.connect(_services_changed)
 	_level_page = floori(maxi(_first_open(),0)/float(PAGE_SIZE))
 	_water = Harbor.new()
 	add_child(_water)
 	_water.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	timing.mark("audio_start")
 	_sounds = Chimes.new()
-	add_child(_sounds)
 	_configure()
-	timing.mark("audio_end")
+	if DisplayServer.get_name()=="headless":
+		_start_services()
+	else:
+		draw.connect(_menu_draw)
 	get_tree().quit_on_go_back = false
 	resized.connect(_on_resize)
 	show_menu()
 	timing.mark("ready_end")
+	print("DL_BOOT scene_ready ",Time.get_ticks_msec())
 	if smoke:
 		_smoke_test.call_deferred()
 
@@ -143,6 +199,7 @@ func _smoke_test() -> void:
 func _configure() -> void:
 	Locale.select(progress.language if progress.language!="" else OS.get_locale())
 	_sounds.configure(progress)
+	_water.theme_id = progress.wallet.sea
 	_water.evening = progress.evening and services.owned()
 	_water.queue_redraw()
 
@@ -177,6 +234,8 @@ func _watch_save() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_sounds) and not _sounds.is_inside_tree():
+		_sounds.free()
 	if progress:
 		progress.finish_write()
 
@@ -211,6 +270,7 @@ func _relayout() -> void:
 		_pending_resize = true
 		return
 	match screen:
+		"market","boost","confirm": market.render()
 		"menu": show_menu()
 		"levels": show_levels()
 		"settings": show_settings()
@@ -223,7 +283,31 @@ func _relayout() -> void:
 		"port": _port_page()
 
 
+func _wake_surface() -> void:
+	if not is_inside_tree() or not is_instance_valid(_water):
+		return
+	queue_redraw()
+	_water.queue_redraw()
+	if _page:
+		_page.queue_redraw()
+	if size.x>0 and size.y>0 and _layout_key!=_geometry():
+		_on_resize()
+
+
+func _geometry() -> Array:
+	return [size,get_window().size,DisplayServer.get_display_safe_area() if OS.has_feature("mobile") else safe_rect]
+
+
 func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
+			print("DL_BOOT ", "focus" if what==NOTIFICATION_APPLICATION_FOCUS_IN else "resume"," ",Time.get_ticks_msec())
+			if is_inside_tree():
+				_wake_surface.call_deferred()
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			print("DL_BOOT ", "blur" if what==NOTIFICATION_APPLICATION_FOCUS_OUT else "pause"," ",Time.get_ticks_msec())
+			if is_instance_valid(board):
+				board.cancel_touch()
 	if what==NOTIFICATION_APPLICATION_PAUSED and progress:
 		progress.finish_write()
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_RESUMED:
@@ -249,7 +333,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _go_back() -> void:
-	if screen in ["guide","supporter","privacy"]:
+	if screen in ["market","boost","confirm"]:
+		market.back()
+	elif screen=="result":
+		_depart(show_levels)
+	elif screen in ["guide","supporter","privacy"]:
 		show_settings()
 	elif screen=="hint":
 		_game()
@@ -273,18 +361,28 @@ func _new_page(key: String) -> void:
 		remove_child(_page)
 		_page.queue_free()
 	_solver = null
+	_rescue_check = null
+	_lost = false
+	_water.theme_id = progress.wallet.sea
 	_port = null
 	manifest = null
 	_feedback = ""
 	screen = key
+	_layout_key = _geometry()
 	_area = Rect2(Vector2.ZERO,size)
-	if OS.has_feature("mobile"):
+	if not _area.has_area():
+		_area = get_viewport_rect()
+	if OS.has_feature("mobile") and get_window().size.x>0 and get_window().size.y>0:
 		var usable := Rect2(DisplayServer.get_display_safe_area())
 		var factor := size / Vector2(get_window().size)
 		if usable.has_area():
-			_area = _area.intersection(Rect2(usable.position*factor,usable.size*factor))
+			var clipped := _area.intersection(Rect2(usable.position*factor,usable.size*factor))
+			if clipped.has_area():
+				_area = clipped
 	if safe_rect.has_area():
 		_area = _area.intersection(safe_rect)
+	# Reserve the exact safe-area height on entry only, never above a puzzle.
+	market.reserve(key)
 	if _area.size.x>500:
 		_area = _area.grow_individual((500-_area.size.x)*.5,0,(500-_area.size.x)*.5,0)
 	_water.menu = key=="menu"
@@ -295,6 +393,8 @@ func _new_page(key: String) -> void:
 	add_child(_page)
 	_page.position = _area.position
 	_page.size = _area.size
+	if key=="menu" and not menu_drawn:
+		queue_redraw()
 
 
 func _button(id: String, rect: Rect2, caption: String, glyph: String, action: Callable, style := "light", fs := 19) -> Pill:
@@ -311,13 +411,13 @@ func _button(id: String, rect: Rect2, caption: String, glyph: String, action: Ca
 		b.fs -= 1
 	b.strong = progress.contrast
 	b.accessibility_name = caption if caption else _t("SETTINGS" if id=="Settings" else "BACK")
-	b.pressed.connect(_click.bind(action,id))
+	b.pressed.connect(_click.bind(action,id,b))
 	_page.add_child(b)
 	return b
 
 
-func _click(action: Callable,id: String) -> void:
-	if not busy:
+func _click(action: Callable,id: String,button: Pill) -> void:
+	if not busy and button.is_inside_tree() and not button.disabled and commerce.active.is_empty() and not _transition.is_valid():
 		timing.mark("button")
 		if id not in ["Repair","Toggle0","Up","Down"]:
 			_sounds.play("tap")
@@ -384,10 +484,12 @@ func show_menu() -> void:
 	var span := minf(151,(w-103)*.5)
 	_balance_badge(13,span,17,false)
 	_balance_badge(20+span,span,17,true)
+	market.balances(13,82,2*span+7)
 	var action := show_levels if next<0 else start_level.bind(next)
 	var caption := _t("REPLAY") if next<0 else _t("PLAY" if progress.completed.is_empty() else "RESUME")
-	_button("Play",Rect2(w*.5-134,y,268,72),caption,"play",action,"gold",27)
 	var half := minf(178,w*.5-22)
+	_button("Play",Rect2(w*.5-half-5,y,half+22,72),caption,"play",action,"gold",23)
+	_button("Market",Rect2(w*.5+27,y,half-22,72),_t("SHOP"),"",market.open,"sea",21)
 	_button("Levels",Rect2(w*.5-half-5,y+86,half,60),_t("LEVELS"),"grid",show_levels,"light",19)
 	var ready := _next_cost()>0 and progress.balance()>=_next_cost()
 	_button("Port",Rect2(w*.5+5,y+86,half,60),_t("PORT"),"A",show_port,"done" if ready else "light",19)
@@ -483,11 +585,12 @@ func show_settings() -> void:
 	down.accessibility_name = _t("QUIETER")
 	up.accessibility_name = _t("LOUDER")
 	if ios:
-		# No store, ad consent or restore flow on iOS. Keep cosmetics already owned.
-		var span := (w-32)*.5 if services.owned() else w-24
+		var span := (w-32)*.5 if services.owned() or commerce.privacy else w-24
 		_label("LinkStatus",Rect2(12,h-163,w-24,30),_save_message("PREF_FAILED") if _config_error else _t("LINK_INFO"),15,Art.WHITE)
 		_button("Help",Rect2(12,h-131,span,54),_t("GUIDE"),"",show_guide,"gold",16)
-		if services.owned():
+		if commerce.privacy:
+			_button("AdOptions",Rect2(20+span,h-131,span,54),_t("AD_PREF"),"",commerce.options,"sea",16)
+		elif services.owned():
 			_button("Supporter",Rect2(20+span,h-131,span,54),_t("SUPPORT"),"",show_supporter,"sea",16)
 		var policy_width := (w-32)*.59
 		_button("Policy",Rect2(12,h-69,policy_width,56),_t("POLICY"),"",_open_ios_link.bind("privacy"),"light",16)
@@ -580,6 +683,10 @@ func start_level(index: int) -> void:
 	rules = Rules.new(levels[index])
 	state = rules.initial
 	_history.clear()
+	_actions.clear()
+	_meaningful.clear()
+	_turn_id += 1
+	_interstitial_due = false
 	_game()
 
 
@@ -639,7 +746,12 @@ func _game() -> void:
 func _refresh() -> void:
 	_moves_label.text = str(moves)
 	_page.get_node("MovesUnit").text = _t("MOVE_ONE" if moves==1 else "MOVES")
-	_undo.disabled = busy or moves==0
+	_undo.disabled = busy or _meaningful.is_empty()
+	_undo.stock = progress.wallet.undo
+	_hint_button.stock = progress.compasses()
+	for button in [_undo,_hint_button]:
+		button.accessibility_name = button.caption+" "+str(button.stock)
+		button.queue_redraw()
 	_restart.disabled = busy
 	_gear.disabled = busy
 	_hint_button.disabled = busy
@@ -653,6 +765,9 @@ func _refresh() -> void:
 		timing.mark("solver_end")
 		_explain(_solver.status)
 		set_process(_solver.status=="searching" or hints.status=="searching")
+		if _solver.status=="impossible":
+			_loss()
+			return
 		if _hint_visible and not _steps.is_empty():
 			_show_steps()
 
@@ -692,6 +807,10 @@ func _explain(status: String) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _lost:
+		if _rescue_check and _rescue_check.step(1250)!="searching":
+			_offer_rescue()
+		return
 	if _solver==null or screen!="game" or busy:
 		set_process(false)
 		return
@@ -704,6 +823,8 @@ func _process(_delta: float) -> void:
 	if status!="searching":
 		_explain(status)
 		set_process(false)
+		if status=="impossible":
+			_loss()
 
 
 func _cue(key: String) -> void:
@@ -713,7 +834,7 @@ func _cue(key: String) -> void:
 
 
 func _move(action: String) -> void:
-	if busy or screen!="game":
+	if busy or _lost or commerce.active!="" or screen!="game":
 		return
 	timing.mark("input")
 	_event+=1
@@ -728,6 +849,10 @@ func _move(action: String) -> void:
 	else:
 		_clear_hint()
 	busy = true
+	if action.begins_with("T") or not change.deliveries.is_empty():
+		_meaningful.append(moves)
+	_turn_id += 1
+	_actions.append(action)
 	_history.append(state)
 	state = change.state
 	_deliveries = change.deliveries.size()
@@ -750,6 +875,7 @@ func _settled() -> void:
 		timing.mark("save_start")
 		_first_reward = progress.finish(_index+1,moves)
 		_save_failed = progress.last_error!=OK
+		_interstitial_due = not _save_failed and progress.wallet.wins%E.AD_EVERY==0
 		timing.mark("save_end")
 		_cue("win")
 		_pending_resize = false
@@ -763,15 +889,146 @@ func _settled() -> void:
 
 
 func undo() -> void:
-	if busy or moves==0 or screen not in ["game","result"]:
+	if busy or _meaningful.is_empty() or commerce.active!="" or screen not in ["game","result"]:
 		return
+	if progress.wallet.undo<1:
+		market.boost("undo")
+		return
+	_rewind(_meaningful.back(),true)
+
+
+func _rewind(target: int, paid: bool) -> void:
+	if target<0 or target>=moves or not rules.consistent(_history[target]):
+		return
+	var action := _actions[target]
+	var source := int(action.substr(1))
+	var transfer := action.begins_with("T")
+	var destination := -1
+	var docked := false
+	var change := rules.apply(_history[target],action)
+	if not change.ok or change.state!=(_history[target+1] if target+1<moves else state):
+		return
+	if paid:
+		if transfer:
+			destination = rules.bridge_target(source)
+			docked = change.deliveries.has(destination)
+			for i in range(target+1,moves):
+				if _actions[i]=="R%d"%(destination>>2):
+					destination = (destination&~3)+((destination+1)%4)
+		elif not change.deliveries.is_empty():
+			destination = change.deliveries[0]
+			source = (destination&~3)+((destination+3)%4)
+			docked = true
+		else:
+			return
+		if not progress.spend_undo():
+			if screen=="game" and not _lost:
+				_on_feedback(_save_message("SAVE_FAILED"))
+			else:
+				_page.get_node("Lesson" if _lost else "Reward").text = _save_message("SAVE_FAILED")
+			return
 	_clear_hint()
-	state = _history.pop_back()
-	if screen=="result":
+	_interstitial_due = false
+	_turn_id += 1
+	state = _history[target]
+	_history.resize(target)
+	_actions.resize(target)
+	while not _meaningful.is_empty() and _meaningful.back()>=target:
+		_meaningful.pop_back()
+	if screen=="result" or _lost:
 		_game()
 	else:
 		board.snap(state)
 		_refresh()
+	if paid and destination>=0:
+		board.return_cargo(source,destination,docked)
+	_sounds.play("move")
+
+
+func _loss() -> void:
+	if _lost or busy or screen!="game" or _solver.status!="impossible":
+		return
+	_lost = true
+	board.cancel_touch()
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for b in [_undo,_gear,_hint_button,_restart,_back]:
+		b.hide()
+		b.name = "Old"+str(b.name)
+	var w := _area.size.x
+	var top := _area.size.y*.5-155
+	_card(Rect2(0,0,w,_area.size.y),Color(0,.1,.2,.56),0)
+	_card(Rect2(15,top,w-30,337))
+	_lesson.name = "OldLesson"
+	_label("Lesson",Rect2(24,top+3,w-48,62),_t("STRANDED"),19,Art.INK,Art.BLACK,true)
+	_button("Undo",Rect2(31,top+131,w-62,56),_t("UNDO")+"  ·  "+str(progress.wallet.undo),"undo",undo,"gold",17).disabled = _meaningful.is_empty()
+	_button("Restart",Rect2(31,top+196,w-62,56),_t("FREE_RESET"),"restart",restart,"sea",17)
+	_button("Levels",Rect2(31,top+261,w-62,56),_t("LEVELS"),"grid",show_levels,"light",17)
+	_rescue_count = mini(moves,E.RESCUE_MOVES)
+	if _rescue_count>0:
+		_rescue_check = Solver.new(rules,_history[moves-_rescue_count],12000)
+		set_process(true)
+
+
+func _offer_rescue() -> void:
+	set_process(false)
+	if _rescue_check.status!="solved":
+		return
+	var rect := Rect2(31,_area.size.y*.5-89,_area.size.x-62,56)
+	if not _page.has_node("Rescue"):
+		_button("Rescue",rect,"","",_watch_rescue,"done",16)
+	var b := _page.get_node("Rescue") as Pill
+	b.disabled = not commerce.ready_for("rescue")
+	b.caption = market.ad_text("rescue") if b.disabled else _t("RESCUE",{"n":_rescue_count})
+	b.accessibility_name = b.caption
+	b.queue_redraw()
+
+
+func _watch_rescue() -> void:
+	if _lost and _rescue_check and _rescue_check.status=="solved":
+		commerce.show_ad("rescue",str(_turn_id))
+
+
+func _rescue(context: String) -> void:
+	if context==str(_turn_id) and _lost and _rescue_check and _rescue_check.status=="solved":
+		_rewind(moves-_rescue_count,false)
+
+
+func _depart(next: Callable) -> void:
+	if screen!="result" or _transition.is_valid():
+		return
+	if _interstitial_due:
+		_interstitial_due = false
+		if commerce.transition():
+			_transition = next
+			return
+	next.call()
+
+
+func _commerce_changed() -> void:
+	if not _refresh_pending:
+		_refresh_pending = true
+		_update_shop.call_deferred()
+
+
+func _update_shop() -> void:
+	_refresh_pending = false
+	if not is_inside_tree():
+		return
+	if _transition.is_valid() and commerce.active=="":
+		var next := _transition
+		_transition = Callable()
+		next.call()
+		return
+	market.sync()
+	if _lost and _rescue_check and _rescue_check.status=="solved":
+		_offer_rescue()
+	if screen=="game" and not busy and not _lost:
+		_undo.stock = progress.wallet.undo
+		_hint_button.stock = progress.compasses()
+		_undo.queue_redraw()
+		_hint_button.queue_redraw()
+	if screen=="settings" and commerce.privacy!=_page.has_node("AdOptions") and _ios_settings():
+		show_settings()
 
 
 func restart() -> void:
@@ -798,8 +1055,12 @@ func _result() -> void:
 	var balance := progress.balance()
 	var need := maxi(_next_cost()-balance,0)
 	var reward := _t("REWARD" if _first_reward else "ALREADY")
-	if _first_reward and progress.completed.size()%3==0:
-		reward = _t("PLUS_COMPASS")
+	if _first_reward:
+		reward = _t("CLEAR_PAY",{"n":E.CLEAR_GOLD})
+		if progress.completed.size()%E.COMPASS_EVERY==0:
+			reward += " · +1 "+_t("UNIT_COMPASS")
+		if progress.completed.size()%E.GEM_EVERY==0:
+			reward += " · +1 "+_t("UNIT_GEMS")
 	var hint := _amount("REMAINING",need) if need else _t("ENOUGH")
 	if not _next_cost():
 		hint = _t("HARBOR_DONE")
@@ -815,9 +1076,9 @@ func _result() -> void:
 	if all_done and next<0:
 		_label("Final",Rect2(24,top+118,w-48,29),_t("FINAL",{"n":levels.size()}),16)
 		_page.get_node("Best").hide()
-	_button("Next",Rect2(40,top+280,w-80,60),_t("HOME" if next<0 else "NEXT"),"play",forward,"gold",21)
-	_button("Port",Rect2(40,top+348,w-80,60),_t("TO_PORT"),"A",show_port,"sea",19)
-	_button("Levels",Rect2(40,top+416,w-80,60),_t("LEVELS"),"grid",show_levels,"light",17)
+	_button("Next",Rect2(40,top+280,w-80,60),_t("HOME" if next<0 else "NEXT"),"play",_depart.bind(forward),"gold",21)
+	_button("Port",Rect2(40,top+348,w-80,60),_t("TO_PORT"),"A",_depart.bind(show_port),"sea",19)
+	_button("Levels",Rect2(40,top+416,w-80,60),_t("LEVELS"),"grid",_depart.bind(show_levels),"light",17)
 	_button("Undo",Rect2(40,top+484,w*.5-45,60),_t("UNDO"),"undo",undo,"light",16)
 	_button("Restart",Rect2(w*.5+5,top+484,w*.5-45,60),_t("RESTART"),"restart",restart,"light",16)
 	var seal := Control.new()
@@ -886,8 +1147,9 @@ func _port_page() -> void:
 	_label("Renovated",Rect2(w-92,21,76,43),_t("PAGE_COUNT",{"n":n,"total":progress.repairs.size()}),18)
 	_port = Port.new()
 	_port.name = "Seafront"
-	_port.position = Vector2(14,87)
-	_port.size = Vector2(w-28,top-103)
+	market.balances(41,82,w-82)
+	_port.position = Vector2(14,125)
+	_port.size = Vector2(w-28,top-141)
 	_port.stage = n+int(_preview)
 	_port.evening = progress.evening and services.owned()
 	_page.add_child(_port)
@@ -1009,6 +1271,9 @@ func show_hint() -> void:
 		_clear_hint()
 		_explain(_solver.status)
 		return
+	if progress.compasses()==0 and Hints.unlocked(progress,_index+1,rules,state).is_empty() and not services.offers_ads:
+		market.boost("compass")
+		return
 	_new_page("hint")
 	_title(_t("HINT"))
 	var w := _area.size.x
@@ -1068,6 +1333,7 @@ func _show_steps() -> void:
 		_clear_hint()
 		return
 	_hint_visible = true
+	_hint_button.stock = progress.compasses()
 	board.guidance = _steps[0]
 	board.queue_redraw()
 	_hint_button.caption = _t("HIDE_HINT")
