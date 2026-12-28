@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       simulator_evidence:
-        description: Successful Build 9 run for identical game sources (device only)
+        description: Verified Build 9 scenario steps for identical game sources (device only)
         type: string
         default: ''
       fallback_sdk:
@@ -135,7 +135,7 @@ jobs:
     if: inputs.catalog_probe && github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha
     # Run only the read-only pricing test on a separate iOS simulator.
     # SKTestSession on the macOS 26.7 worker failed to save local test settings.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     timeout-minutes: 12
@@ -158,13 +158,14 @@ jobs:
       github.actor == 'ilker-Akbal' && inputs.source == github.sha &&
       ((needs.simulator.result == 'success' && needs.scenarios.result == 'success') ||
        (inputs.simulator_evidence != '' && needs.simulator.result == 'skipped'))
-    runs-on: ${{ inputs.fallback_sdk && 'macos-26' || 'xcode-27' }}
+    runs-on: ${{ inputs.fallback_sdk && 'macos-26-intel' || 'xcode-27' }}
     permissions:
       contents: read
       actions: read
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ inputs.fallback_sdk && '26.6' || '27.2' }}.app/Contents/Developer
       FALLBACK_SDK: ${{ inputs.fallback_sdk }}
+      EXPORT_HOST_ARCH: ${{ inputs.fallback_sdk && 'x86_64' || 'arm64' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

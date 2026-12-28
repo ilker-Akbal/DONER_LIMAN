@@ -11,7 +11,7 @@ mkdir -p "$OUT" "$WORK"/{sim,device}
   echo "$GITHUB_SHA"
   echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 } | tee "$OUT/toolchain.txt"
-[[ "$(uname -m)" == "${SIM_ARCH:-arm64}" ]]
+[[ "$(uname -m)" == "${EXPORT_HOST_ARCH:-${SIM_ARCH:-arm64}}" ]]
 sdk=27.2
 if [[ "${FALLBACK_SDK:-false}" == true && "$1" == device ]]; then sdk=26.5; fi
 if [[ "${FAST_INTEL:-false}" == true && "$1" == sim ]]; then sdk=26.5; fi
