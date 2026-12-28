@@ -13,6 +13,7 @@ mkdir -p "$OUT" "$WORK"/{sim,device}
 } | tee "$OUT/toolchain.txt"
 [[ "$(uname -m)" == "${SIM_ARCH:-arm64}" ]]
 sdk=27.2
+if [[ "${FALLBACK_SDK:-false}" == true && "$1" == device ]]; then sdk=26.5; fi
 if [[ "${FAST_INTEL:-false}" == true && "$1" == sim ]]; then sdk=26.5; fi
 [[ "$(xcodebuild -version | head -1)" == "Xcode $sdk" ]]
 [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == "$sdk" ]]

@@ -1,5 +1,6 @@
 """Inspect a local Xcode distribution export on macOS. No upload or API access."""
 from datetime import datetime, timezone
+import os
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -206,9 +207,11 @@ def inspect(app, work):
     require((app / "Assets.car").stat().st_size > 0 and
             info["CFBundleIcons"]["CFBundlePrimaryIcon"].get("CFBundleIconName"), "compiled app icon")
     from integrate import UNITS
-    require(info.get('DLTestAdUnits')==UNITS and info.get('DLVerifiedCatalog') and info.get('DLTestAdsEnabled'),"unverified catalog or ad configuration")
+    require(info.get('DLTestAdUnits')==UNITS and info.get('DLVerifiedCatalog') and info.get('DLTestAdsEnabled') and info.get('DLDemoMode'),"unverified catalog or ad configuration")
     require(info.get("GADDelayAppMeasurementInit") and len(info["SKAdNetworkItems"])>=50, "consent gate and SKAdNetwork")
-    require(info["DTSDKName"].startswith("iphoneos27.") and info["DTXcode"].startswith("27"), "SDK or toolchain")
+    fallback = os.environ.get("FALLBACK_SDK")=="true"
+    require(info["DTSDKName"]==("iphoneos26.5" if fallback else "iphoneos27.2") and
+            info["DTXcode"].startswith("26" if fallback else "27"), "SDK or toolchain")
     binary = (app/info["CFBundleExecutable"]).read_bytes()
     for symbol in (b'DLStore',b'DLBridge',b'GADMobileAds',b'UMPConsentInformation',b'StoreKit',b'DL9_EVENT'):
         require(symbol in binary, 'missing native component')

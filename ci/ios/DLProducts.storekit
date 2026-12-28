@@ -1,0 +1,177 @@
+{
+  "identifier": "1FA1FF1A-18FD-5390-A8C2-F80583126044",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "99.99",
+      "familyShareable": false,
+      "internalID": "1B1B30B2-7E47-558F-A18B-F98CC682A7F8",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "150 Elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "150 Diamonds",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.diamonds150",
+      "referenceName": "150 Diamonds",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "8E553DA4-5C61-563E-9F24-3772C737EE6E",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "20 Elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "20 Diamonds",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.diamonds20",
+      "referenceName": "20 Diamonds",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "199.99",
+      "familyShareable": false,
+      "internalID": "DC48F258-55DA-5DB5-AFB4-F912741704AA",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "400 Elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "400 Diamonds",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.diamonds400",
+      "referenceName": "400 Diamonds",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "1D93587F-905D-5BD6-BB9B-5B449BD43632",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "60 Elmas",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "60 Diamonds",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.diamonds60",
+      "referenceName": "60 Diamonds",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "94EE28F5-CE04-5AE3-A1E0-0AF57E3E79B1",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "1500 Altın",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "1500 Gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.gold1500",
+      "referenceName": "1500 Gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "99.99",
+      "familyShareable": false,
+      "internalID": "AF096EF9-CF7E-57A7-819B-5FAC42E2F3F5",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "4000 Altın",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "4000 Gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.gold4000",
+      "referenceName": "4000 Gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "CC4836BB-B2B7-59F0-99D3-96EAA4089B8A",
+      "localizations": [
+        {
+          "description": "Bakiyene eklenir.",
+          "displayName": "500 Altın",
+          "locale": "tr"
+        },
+        {
+          "description": "Added to your balance.",
+          "displayName": "500 Gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.gold500",
+      "referenceName": "500 Gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "99.99",
+      "familyShareable": false,
+      "internalID": "1847F81D-FEBF-588D-9D1E-B4D0F5A89CBD",
+      "localizations": [
+        {
+          "description": "Alt şeridi ve geçiş reklamlarını kaldırır.",
+          "displayName": "Reklamları Kaldır",
+          "locale": "tr"
+        },
+        {
+          "description": "Removes banners and interstitial ads.",
+          "displayName": "Remove Ads",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.donerliman.oyun.removeads",
+      "referenceName": "Remove Ads",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "tr",
+    "_storefront": "TUR",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

@@ -17,10 +17,7 @@ SDKS = {
     "GoogleMobileAds": ("googlemobileadsios-spm-13.13.0", "9721b8258709181c07ccb886f1acb60d2675e56992f70ef0780161ef2cee555b"),
     "UserMessagingPlatform": ("googleusermessagingplatformios-spm-3.1.0", "90fe6bf3b0f4ce0d0199628c0871de58b6f673375148b98d52348aecc86db231"),
 }
-# https://developers.google.com/admob/ios/test-ads
-DEMO = 'ca-app-pub-3940256099942544/'
-UNITS = dict(banner=DEMO+'2435281174', transition=DEMO+'4411468910',
-             **dict.fromkeys(['gems', 'gold', 'undo', 'compass', 'rescue'], DEMO+'1712485313'))
+from ad_settings import plist_profile, TEST_UNITS as UNITS
 
 
 def insert(project, name, kind, section):
@@ -91,9 +88,10 @@ def install(base, meta, out, archive=None):
     assert 'cstr6suwn9.skadnetwork' in ids and len(set(ids))==len(ids)
     # These gates only open after matching the actual ASC catalog and
     # receiving the publisher's AdMob/UMP audience configuration.
-    meta.update(GADApplicationIdentifier="ca-app-pub-3940256099942544~1458002511",
-                GADDelayAppMeasurementInit=True, DLTestAdUnits=UNITS,
-                DLVerifiedCatalog=True, DLTestAdsEnabled=False,
+    # Only QA channels are reachable from the Actions export. Do not read
+    # production ad identifiers or the local publisher file in CI.
+    profile = plist_profile("simulator" if sim else "testflight", audience="general")
+    meta.update(**profile, DLVerifiedCatalog=True,
                 SKAdNetworkItems=[dict(SKAdNetworkIdentifier=i) for i in ids])
-    if not sim and not (meta["DLVerifiedCatalog"] and meta["DLTestAdsEnabled"]):
+    if not sim and not (meta["DLVerifiedCatalog"] and meta["DLTestAdsEnabled"] and meta["DLDemoMode"]):
         raise RuntimeError("Distribution is disabled until the publisher confirms the product and consent setup")
