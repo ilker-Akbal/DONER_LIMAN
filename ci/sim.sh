@@ -15,12 +15,23 @@ else
 fi
 extra=()
 if [[ "${REVIEW_SESSION:-false}" == true ]]; then
-  dev="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer/Library/Frameworks"
-  testkit="$dev/StoreKitTest.framework"
-  test -f "$testkit/StoreKitTest"
+  dev="$sdk/Developer/Library/Frameworks"
+  platform="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer/Library/Frameworks"
+  # Simulator SDKs may ship only a link stub. The matching binary then comes
+  # from the iOS runtime, just as in the preceding XCTest target.
+  testkit=""
+  for dir in "$dev" "$platform"; do
+    if [[ -d "$dir/StoreKitTest.framework" ]]; then
+      ls -1 "$dir/StoreKitTest.framework"
+      if [[ -f "$dir/StoreKitTest.framework/StoreKitTest" ]]; then
+        testkit="$dir/StoreKitTest.framework"
+      fi
+    fi
+  done
   extra=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DL_REVIEW'
-         "OTHER_SWIFT_FLAGS=\$(inherited) -F$dev"
-         'LD_RUNPATH_SEARCH_PATHS=$(inherited) @executable_path/Frameworks')
+         'ENABLE_TESTING_SEARCH_PATHS=YES'
+         "FRAMEWORK_SEARCH_PATHS=\$(inherited) $dev $platform"
+         'LD_RUNPATH_SEARCH_PATHS=$(inherited) @executable_path/Frameworks /Developer/Library/Frameworks')
 fi
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -29,10 +40,12 @@ xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
 app="$WORK/sim-data/Build/Products/Release-iphonesimulator/DonerLiman.app"
 if [[ "${REVIEW_SESSION:-false}" == true ]]; then
   mkdir -p "$app/Frameworks"
-  ditto "$testkit" "$app/Frameworks/StoreKitTest.framework"
+  if [[ -n "$testkit" ]]; then
+    ditto "$testkit" "$app/Frameworks/StoreKitTest.framework"
+  fi
   cp ci/ios/DLProducts.storekit "$app/DLProducts.storekit"
   xcrun otool -L "$app/DonerLiman" > "$OUT/test-frameworks.txt"
-  grep -q 'StoreKitTest.framework' "$OUT/test-frameworks.txt"
+  grep 'StoreKitTest.framework' "$OUT/test-frameworks.txt" || { echo 'Review target did not link StoreKitTest'; exit 1; }
 fi
 xcrun lipo "$app/DonerLiman" -verify_arch "$arch"
 xcrun vtool -show-build "$app/DonerLiman" > "$OUT/sim-platform.txt"
