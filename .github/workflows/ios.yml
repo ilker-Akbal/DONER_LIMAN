@@ -233,6 +233,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SIM_EVIDENCE: ${{ inputs.simulator_evidence }}
+      - name: Check native consent decisions without SDK traffic
+        run: python3 ci/test_consent.py
       - name: Verify ad profile separation
         run: python3 ci/test_ad_settings.py
       - name: Set up the requested App Store profile outside the checkout
@@ -290,6 +292,8 @@ jobs:
           path: |
             results/DonerLiman.ipa.sealed
             results/ipa.json
+            results/archive-privacy.json
+            results/consent-test.json
             results/build10-proof.json
             results/identity.json
             results/project-device.json

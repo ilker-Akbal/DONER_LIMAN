@@ -24,15 +24,16 @@ def validate(run_id):
     subprocess.run(["git","merge-base","--is-ancestor",tested,head],check=True)
     changed = subprocess.check_output(["git","diff","--name-only",tested,head],text=True).splitlines()
     allowed = {".github/workflows/ios.yml","ci/evidence10.py","ci/audit_ios.py","ci/sign.sh",
-               "ci/ios/PriceTests/Catalog.swift","ci/prepare.sh","ci/sim.sh"}
+               "ci/ios/PriceTests/Catalog.swift","ci/test_consent.py","ci/prepare.sh","ci/sim.sh"}
     assert set(changed)<=allowed, "Game or native code changed since the tests"
     items = json.loads(gh(api+"/artifacts?per_page=100"))["artifacts"]
     proof = []
     targets = {"iPhone":("iPhone 17",1206,2622),"iPhoneMax":("iPhone 17 Pro Max",1320,2868),
                "iPad13":("iPad Pro 13-inch",2064,2752)}
     required = {lang+"-"+s for lang in ("tr","en") for s in
-                ("levels","game","guidance","repaired","result","advanced","hint","menu")}
-    required.update(("cold-new","cold-existing","en-dead-end"))
+                ("levels","game","guidance","repaired","result","advanced","hint","menu",
+                 "storage","settings","routes","orders","port")}
+    required.update(("cold-new","cold-existing","en-dead-end","en-reopened"))
     for name,(model,w,h) in targets.items():
         choices = [a for a in items if a["name"].startswith(name+"-"+tested+"-") and not a["expired"]]
         item=max(choices,key=lambda a:int(a["name"].split("-")[-1]))
@@ -46,7 +47,11 @@ def validate(run_id):
             assert dev["passed"] and dev["backgroundResume"] and dev["model"].startswith(model)
             assert dev["folder"]==name and dev["undoBalances"]==[2,1,0]
             shots=dev["screenshots"]
-            assert required<={s["name"] for s in shots} and shots[0]["name"]=="cold-new"
+            assert len(shots)==len(required)==30 and shots[0]["name"]=="cold-new"
+            assert required=={s["name"] for s in shots}
+            assert dev["storageTests"]==["tr","en"] and len(dev["browserReturns"])==4
+            assert dev["persistence"]["event"]=="pass"
+            assert (dev.get("servicesOffline") or dev.get("outboundBlocked"))=={"play":True,"resume":True}
             for shot in shots:
                 png=archive.read(name+"/"+shot["name"]+".png")
                 assert struct.unpack(">II",png[16:24])==(w,h)

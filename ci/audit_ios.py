@@ -228,6 +228,41 @@ def inspect(app, work):
             "privacy": privacy(app), "pck": audit_pck(packs[0]), "signing": signatures(app, work)}
 
 
+def archive_privacy(exported, out, ipa_manifests):
+    """Compare the original Xcode archive with the exported IPA. No publisher IDs in output."""
+    archive = Path(os.environ["WORK"]) / "DonerLiman.xcarchive"
+    apps = list((archive/"Products/Applications").glob("*.app"))
+    require(len(apps)==1, "one app in Xcode archive")
+    app = apps[0]
+    manifests = privacy(app)
+    require(manifests==exported["privacy"],"archive and export disagree on data declarations")
+    raw = {f.relative_to(app).as_posix():plistlib.loads(f.read_bytes()) for f in app.rglob("*.xcprivacy")}
+    require(raw==ipa_manifests,"archive privacy manifests do not match exported IPA")
+    info = plistlib.loads((app/"Info.plist").read_bytes())
+    access = {}
+    collected = {}
+    for name, manifest in raw.items():
+        for row in manifest.get("NSPrivacyAccessedAPITypes", []):
+            cat=row["NSPrivacyAccessedAPIType"].removeprefix("NSPrivacyAccessedAPICategory")
+            access.setdefault(cat,{})[name]=row["NSPrivacyAccessedAPITypeReasons"]
+        for row in manifest.get("NSPrivacyCollectedDataTypes", []):
+            cat=row["NSPrivacyCollectedDataType"].removeprefix("NSPrivacyCollectedDataType")
+            collected.setdefault(cat,{})[name]=dict(
+                linked=row["NSPrivacyCollectedDataTypeLinked"], tracking=row["NSPrivacyCollectedDataTypeTracking"],
+                purposes=[v.removeprefix("NSPrivacyCollectedDataTypePurpose")
+                          for v in row["NSPrivacyCollectedDataTypePurposes"]])
+    help_text = subprocess.run(["xcodebuild","-help"],capture_output=True,text=True)
+    cli = [l.strip() for l in (help_text.stdout+help_text.stderr).splitlines() if "privacy" in l.lower()]
+    report = dict(source=os.environ["GITHUB_SHA"],ipa=exported["ipa_sha256"],sdk=info["DTSDKName"],
+        xcode=info["DTXcodeBuild"],archive="DonerLiman.xcarchive/Products/Applications/DonerLiman.app",
+        method="Xcode archive manifest aggregation by CI; not an Organizer PDF or network trace",
+        xcodebuildPrivacyOptions=cli,channel=exported["adChannel"],matchesIPA=True,
+        usageDescription="NSUserTrackingUsageDescription" in info,
+        skAdNetworks=len(info["SKAdNetworkItems"]), measurementDelayed=info["GADDelayAppMeasurementInit"],
+        manifests=raw, reasons=access, collected=collected)
+    (out/"archive-privacy.json").write_text(json.dumps(report,indent=2)+"\n")
+
+
 def main(ipa, out):
     ipa = ipa.resolve()
     with zipfile.ZipFile(ipa) as archive:
@@ -245,8 +280,12 @@ def main(ipa, out):
         apps = list((work / "unpacked/Payload").glob("*.app"))
         require(len(apps) == 1, "IPA app count")
         report = inspect(apps[0], work)
+        ipa_manifests = {f.relative_to(apps[0]).as_posix():plistlib.loads(f.read_bytes())
+                         for f in apps[0].rglob("*.xcprivacy")}
     report.update(passed=True, ipa_sha256=sha(ipa.read_bytes()))
     out.parent.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        archive_privacy(report,out.parent,ipa_manifests)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Verified App Store IPA", report["ipa_sha256"])
 
