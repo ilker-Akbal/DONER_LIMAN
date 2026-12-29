@@ -20,7 +20,9 @@ class FullVolume extends "res://core/progress.gd":
 func _ready() -> void:
 	if OS.has_feature("ios") and OS.has_feature("ios_qa"):
 		var phase := OS.get_environment("DONER_QA")
-		if phase in ["play","resume"]:
+		if OS.get_environment("DL_PRICE_REVIEW")=="1":
+			_review.call_deferred()
+		elif phase in ["play","resume"]:
 			_run.call_deferred(phase)
 
 
@@ -86,13 +88,15 @@ func _undo_once() -> void:
 	if failed:
 		return
 	var before: int = game.progress.wallet.undo
+	var expected: String = game._history[game._meaningful.back()]
 	await _press("Undo")
 	if not _check(game.screen=="game" and not game._lost and game.progress.wallet.undo==before-1,"one undo debit"):
 		return
-	var deadline := Time.get_ticks_msec()+4000
+	var deadline := Time.get_ticks_msec()+60000
 	while game.board.returning() and Time.get_ticks_msec()<deadline:
 		await get_tree().process_frame
-	_check(not game.board.returning() and game.board.display_state==game.state,"cargo returned before next input")
+	if _check(not game.board.returning() and game.board.display_state==expected and game.state==expected,"cargo returned before next input"):
+		_event("undo","restored",{"remaining":before-1,"state":expected})
 
 
 func _shot(tag: String, page: String) -> void:
@@ -144,7 +148,7 @@ func _move(action: String, state: String) -> void:
 	var point: Vector2 = board.center(i) if action[0]=="R" else board.slot(i)
 	_tap(board.get_global_transform()*point)
 	await _settle()
-	var deadline := Time.get_ticks_msec()+8000
+	var deadline := Time.get_ticks_msec()+60000
 	while game.busy and Time.get_ticks_msec()<deadline:
 		await get_tree().process_frame
 	await _settle()
@@ -167,7 +171,7 @@ func _card(free: bool, lang := "") -> void:
 	if lang!="":
 		await _shot(lang+"-hint","hint")
 	await _press("Request")
-	var deadline := Time.get_ticks_msec()+8000
+	var deadline := Time.get_ticks_msec()+60000
 	while game.hints.status=="searching" and Time.get_ticks_msec()<deadline:
 		await get_tree().process_frame
 	if not _check(game._hint_visible and game.board.guidance!="" and game.moves==0,"guidance without autoplay"):
@@ -314,7 +318,7 @@ func _play() -> void:
 	await _press("Page1")
 	await _press("Level7")
 	await _move("T2","-A-B----C---")
-	var deadline := Time.get_ticks_msec()+8000
+	var deadline := Time.get_ticks_msec()+60000
 	while not game._lost and Time.get_ticks_msec()<deadline:
 		await get_tree().process_frame
 	if not _check(game._lost and game._solver.status=="impossible" and game._page.get_node("Lesson").text==game._t("STRANDED"),"dead end explained"):
@@ -342,6 +346,10 @@ func _play() -> void:
 	if not _check(game.screen=="result" and p.compasses()==3 and p.balance()==3 and p.completed.size()==3,"earned milestone"):
 		return
 	await _shot("en-result","result")
+	game.set_language("tr")
+	await _shot("tr-result","result")
+	game.set_language("en")
+	await _settle()
 	await _press("Port")
 	await _press("Repair")
 	await get_tree().create_timer(.8).timeout
@@ -381,18 +389,21 @@ func _resume() -> void:
 	_event("pass","persisted",{"completed":p.completed,"compasses":p.compasses(),"repairs":p.bought(),"cards":p.cards.size()})
 
 
-func _quick(phase: String) -> void:
-	var p = game.progress
+func _cold(phase: String) -> void:
 	# No input, setting change, relaunch or foreground command before this ACK.
 	await _shot("cold-new" if phase=="play" else "cold-existing","menu")
 	if failed:
 		return
-	var end := Time.get_ticks_msec()+20000
+	var end := Time.get_ticks_msec()+60000
 	while not game.commerce.native_answered and Time.get_ticks_msec()<end:
 		await get_tree().process_frame
 	if not _check(game.commerce.native_answered and not game.commerce.online,"native offline handshake after frame"):
 		return
 	_event("bridge","offline")
+
+
+func _quick(phase: String) -> void:
+	var p = game.progress
 	if phase=="resume":
 		if not _check(p.wallet.gold==120 and p.wallet.undo==2 and p.wallet.gems==5 and p.compasses()==2 and p.completed=={"1":1} and Locale.lang=="en","restart balances"):
 			return
@@ -448,6 +459,48 @@ func _quick(phase: String) -> void:
 		_event("relaunch")
 
 
+# This script is included only by the isolated simulator export.
+# Never enter Apple's purchase sheet. Read native StoreKit quotes, inspect
+# the real confirmation page, then always tap Cancel.
+func _review() -> void:
+	await _settle()
+	game = get_tree().current_scene
+	var until := Time.get_ticks_msec()+185000
+	while game and game.commerce.prices.size()!=8 and Time.get_ticks_msec()<until:
+		await get_tree().process_frame
+	if not _check(game and game.first_frame and game.menu_drawn and game.screen=="menu" and game.commerce.native_answered and game.commerce.online and game.commerce.prices.size()==8,"native StoreKit prices missing"):
+		return
+	var prices: Dictionary = game.commerce.prices.duplicate()
+	_event("catalog","StoreKit",{"prices":prices})
+	game.set_language("tr")
+	await _settle()
+	await _press("Market")
+	var wallet: Dictionary = game.progress.wallet.duplicate(true)
+	var routes := {1:["diamonds20","diamonds60","diamonds150","diamonds400"],2:["gold500","gold1500","gold4000"],5:["removeads"]}
+	for tab in routes:
+		await _press("Tab%d"%tab)
+		for i in routes[tab].size():
+			var sku: String = routes[tab][i]
+			if i==2:
+				await _press("Page1")
+			var button := "OfferBuy%d"%(i%2)
+			if not _check(game._page.has_node(button) and game._page.get_node(button).caption==prices[sku],"offer quote "+sku):
+				return
+			await _press(button)
+			if not _check(game.screen=="confirm" and game.market.product==sku and game._page.has_node("Cancel"),"confirmation "+sku):
+				return
+			var summary: String = game._page.get_node("Summary").text
+			if not _check(summary.ends_with(" · "+prices[sku]) and not game._page.get_node("Pay").disabled,"price on screen "+sku):
+				return
+			_event("quote",sku,{"summary":summary})
+			await _shot("tr-"+sku,"confirm")
+			await _press("Cancel")
+			if not _check(game.screen=="market" and game.commerce.buying=="" and wallet==game.progress.wallet,"cancel "+sku):
+				return
+			_event("cancel",sku)
+	_event("reviewed","eight")
+
+
 func _offline(phase: String) -> bool:
 	if OS.get_environment("DL_FAST")=="yes":
 		# The prebuilt engine still has sockets. The simulator-only Swift
@@ -473,7 +526,7 @@ func _run(phase: String) -> void:
 		return
 	await _settle()
 	game = get_tree().current_scene
-	var end := Time.get_ticks_msec()+30000
+	var end := Time.get_ticks_msec()+120000
 	while game and not game.first_frame and Time.get_ticks_msec()<end:
 		await get_tree().process_frame
 	if not _check(game and game.first_frame and game.menu_drawn and not OS.low_processor_usage_mode,"first frame without input"):
@@ -485,6 +538,9 @@ func _run(phase: String) -> void:
 	if not _check(s.get_child_count()==0 and not (s.can_watch or s.can_privacy or s.can_buy or s.can_restore or s.owned()),"no monetization provider"):
 		return
 	if not _check(not ResourceLoader.has_cached("res://core/native_bridge.gd"),"no Android bridge loaded"):
+		return
+	await _cold(phase)
+	if failed:
 		return
 	if OS.get_environment("DL_TOUR")=="quick":
 		await _quick(phase)

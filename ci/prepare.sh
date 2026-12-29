@@ -16,6 +16,11 @@ sdk=27.2
 if [[ "${FALLBACK_SDK:-false}" == true && "$1" == device ]]; then sdk=26.5; fi
 if [[ "${FAST_INTEL:-false}" == true && "$1" == sim ]]; then sdk=26.5; fi
 toolchain=$sdk
+if [[ "${REVIEW_SESSION:-false}" == true ]]; then
+  [[ "$1" == sim && "${FAST_INTEL:-false}" == true && -z "${DL_PUBLISHER_FILE:-}" ]]
+  sdk=18.5
+  toolchain=16.4
+fi
 if [[ "${FALLBACK_SDK:-false}" == true && "$1" == device ]]; then toolchain=26.6; fi
 [[ "$(xcodebuild -version | head -1)" == "Xcode $toolchain" ]]
 [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == "$sdk" ]]

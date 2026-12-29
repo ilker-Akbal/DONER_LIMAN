@@ -43,15 +43,15 @@ concurrency:
   group: ${{ inputs.catalog_probe && inputs.simulator_only && 'ios-storekit-price-check' || 'ios-release' }}
   cancel-in-progress: false
 env:
-  FAST_INTEL: ${{ inputs.simulator_only && inputs.fast_intel && !inputs.store_screens }}
-  SIM_ARCH: ${{ inputs.simulator_only && inputs.fast_intel && !inputs.store_screens && 'x86_64' || 'arm64' }}
-  DEVELOPER_DIR: /Applications/Xcode_${{ inputs.simulator_only && inputs.fast_intel && !inputs.store_screens && '26.5' || '27.2' }}.app/Contents/Developer
+  FAST_INTEL: ${{ inputs.simulator_only && inputs.fast_intel }}
+  SIM_ARCH: ${{ inputs.simulator_only && inputs.fast_intel && 'x86_64' || 'arm64' }}
+  DEVELOPER_DIR: /Applications/Xcode_${{ inputs.simulator_only && inputs.fast_intel && '26.5' || '27.2' }}.app/Contents/Developer
   OUT: ${{ github.workspace }}/results
   WORK: ${{ github.workspace }}/build/ios-qa
 jobs:
   simulator:
     if: github.repository_id == '1495442212' && github.ref == 'refs/heads/main' && github.actor == 'ilker-Akbal' && inputs.source == github.sha && ((inputs.simulator_only && !inputs.catalog_probe) || (!inputs.simulator_only && inputs.recipient != '' && inputs.simulator_evidence == ''))
-    runs-on: ${{ inputs.simulator_only && inputs.fast_intel && !inputs.store_screens && 'macos-26-intel' || 'xcode-27' }}
+    runs-on: ${{ inputs.simulator_only && inputs.fast_intel && 'macos-26-intel' || 'xcode-27' }}
     timeout-minutes: 95
     permissions:
       contents: read
@@ -82,7 +82,7 @@ jobs:
           if-no-files-found: error
   scenarios:
     needs: simulator
-    runs-on: ${{ inputs.simulator_only && inputs.fast_intel && !inputs.store_screens && 'macos-26-intel' || 'xcode-27' }}
+    runs-on: ${{ inputs.simulator_only && inputs.fast_intel && 'macos-26-intel' || 'xcode-27' }}
     timeout-minutes: 105
     strategy:
       fail-fast: false
@@ -111,9 +111,11 @@ jobs:
           xcrun lipo DonerLiman.app/DonerLiman -verify_arch "$SIM_ARCH"
           python3 "$GITHUB_WORKSPACE/ci/simulator.py" "$WORK/DonerLiman.app" "$OUT"
       - name: Save device evidence
+        id: device_archive
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
+        with: &archive_settings
           name: ${{ matrix.device }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             results/simulator.json
@@ -126,10 +128,14 @@ jobs:
           retention-days: 7
           compression-level: 1
           if-no-files-found: error
+      - name: Retry a failed evidence transfer without replaying the game
+        if: always() && steps.device_archive.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: *archive_settings
   large_iphone:
     needs: simulator
     if: inputs.store_screens
-    runs-on: xcode-27
+    runs-on: ${{ inputs.simulator_only && inputs.fast_intel && 'macos-26-intel' || 'xcode-27' }}
     timeout-minutes: 105
     strategy:
       matrix:
@@ -142,7 +148,9 @@ jobs:
     runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
-    timeout-minutes: 12
+      FAST_INTEL: true
+      SIM_ARCH: x86_64
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -161,6 +169,41 @@ jobs:
           xcrun simctl boot "$udid"
           xcodebuild -scheme DLCatalog -destination "platform=iOS Simulator,id=$udid" -destination-timeout 150 -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/catalog.log"
           test "$(grep -c 'STOREKIT_LOCAL ' "$RUNNER_TEMP/catalog.log")" -eq 8
+      - name: Inspect the StoreKit prices in the actual game without buying
+        if: inputs.simulator_only
+        env:
+          REVIEW_SESSION: true
+        run: |
+          set -euo pipefail
+          export REVIEW_RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          available = {r["version"]:r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "iOS-" in r["identifier"]}
+          print(next(available[v] for v in ("18.5","18.6") if v in available))')
+          bash ci/prepare.sh sim
+          bash ci/sim.sh
+          python3 ci/simulator.py "$WORK/sim-data/Build/Products/Release-iphonesimulator/DonerLiman.app" "$OUT"
+      - name: Store only the purchase review images and test evidence
+        if: always() && inputs.simulator_only
+        id: review_archive
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: &review_settings
+          name: review-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            results/simulator.json
+            results/Review/*.png
+            results/Review/qa-events.jsonl
+            results/Review/play.log
+            results/Review/install.log
+            results/toolchain.txt
+            results/test-frameworks.txt
+            results/project-sim.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Retry a failed review archive upload
+        if: always() && steps.review_archive.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: *review_settings
   candidate:
     needs: [simulator, scenarios]
     if: >-
@@ -186,7 +229,7 @@ jobs:
           fetch-depth: 0
       - name: Verify simulator evidence and unchanged game and native source
         if: inputs.simulator_evidence != ''
-        run: python3 ci/evidence9.py
+        run: python3 ci/evidence10.py
         env:
           GH_TOKEN: ${{ github.token }}
           SIM_EVIDENCE: ${{ inputs.simulator_evidence }}
@@ -247,7 +290,7 @@ jobs:
           path: |
             results/DonerLiman.ipa.sealed
             results/ipa.json
-            results/build9-proof.json
+            results/build10-proof.json
             results/identity.json
             results/project-device.json
             results/sdk-device.json

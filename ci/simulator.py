@@ -14,6 +14,7 @@ import uuid
 BUNDLE = "com.donerliman.oyun"
 FAST = os.getenv("FAST_INTEL") == "true"
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-" + ("26-5" if FAST else "27-2")
+REVIEW = os.getenv("REVIEW_SESSION") == "true"
 STORE = os.getenv("STORE_SCREENS") == "true"
 # Each folder is independent, including the two different iPhone captures.
 DEVICES = [
@@ -34,11 +35,22 @@ LINKS = {f"{lang}-{kind}": f"https://ilker-akbal.github.io/doner-liman/{lang}/{k
 SCREENS = {f"{lang}-{page}" for lang in ("tr", "en")
            for page in ("storage", "settings", "advanced", "routes", "menu", "port", "levels", "game", "hint",
                         "guidance", "orders", "repaired")}
-SCREENS.update(("en-dead-end", "en-result", "en-reopened"))
+SCREENS.update(("cold-new","cold-existing","en-dead-end", "en-result", "tr-result", "en-reopened"))
 
 
 if not STORE:
     SCREENS = {"cold-new", "cold-existing","tr-shop", "en-free", "en-undo", "en-guidance","en-loss","en-result"}
+
+if REVIEW:
+    assert not STORE and FAST
+    DEVICES = [("Review", ("iPhone 16 Pro Max",), (1320,2868))]
+    RUNTIME = os.environ["REVIEW_RUNTIME"]
+    assert RUNTIME in ("com.apple.CoreSimulator.SimRuntime.iOS-18-5", "com.apple.CoreSimulator.SimRuntime.iOS-18-6")
+    prices = {p["productID"].removeprefix(BUNDLE+"."): "₺"+p["displayPrice"].replace(".", ",")
+              for p in json.loads((Path(__file__).parent/"ios/DLProducts.storekit").read_text())["products"]}
+    assert len(prices)==8
+    SCREENS = {"tr-"+s for s in prices}
+
 
 def sim(*args, timeout=60, check=True):
     proc = subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True,
@@ -75,11 +87,14 @@ def capture(udid, folder, name, previous):
 
 
 def launch(udid, folder, phase):
+    child = {"SIMCTL_CHILD_DL_PRICE_REVIEW": "1"} if REVIEW else {
+        "SIMCTL_CHILD_DONER_QA": phase, "SIMCTL_CHILD_DL_FAST": "yes" if FAST else "no",
+        "SIMCTL_CHILD_DL_TOUR": "full" if STORE else "quick"}
     with (folder / (phase + ".log")).open("wb") as log:
         return subprocess.Popen(
             ["xcrun", "simctl", "launch", "--console", udid, BUNDLE],
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-            env={**os.environ, "SIMCTL_CHILD_DONER_QA": phase, "SIMCTL_CHILD_DL_FAST": "yes" if FAST else "no", "SIMCTL_CHILD_DL_TOUR": "full" if STORE else "quick"})
+            env={**os.environ, **child})
 
 
 def drive(udid, folder, result):
@@ -124,7 +139,23 @@ def drive(udid, folder, result):
                 progress_limit = time.monotonic() + 420
                 if event == "fail":
                     raise RuntimeError("Scenario failure: " + str(name))
-                if event == "network":
+                if event == "undo":
+                    result.setdefault("undoBalances",[]).append(row["remaining"])
+                elif event == "catalog" and REVIEW:
+                    if row["prices"] != prices or name != "StoreKit":
+                        raise RuntimeError("StoreKit prices differ from the Turkish local catalog")
+                    result["storekit"] = row["prices"]
+                elif event == "quote" and REVIEW:
+                    if not result.get("storekit") or not row["summary"].endswith(" · "+prices[name]):
+                        raise RuntimeError("Unverified product or price")
+                    result.setdefault("quotes",{})[name] = row["summary"]
+                elif event == "cancel" and REVIEW:
+                    result.setdefault("cancelled",[]).append(name)
+                elif event == "reviewed" and REVIEW:
+                    if seen != SCREENS or sorted(result["cancelled"]) != sorted(prices):
+                        raise RuntimeError("Incomplete purchase confirmations")
+                    return
+                elif event == "network":
                     if not (row.get("servicesOffline") if FAST else row.get("denied")):
                         raise RuntimeError("Network test failed: " + name)
                     result.setdefault("networkProbes", []).append(row)
@@ -144,7 +175,15 @@ def drive(udid, folder, result):
                     if name not in SCREENS or name in seen:
                         raise RuntimeError("Unexpected screenshot: " + str(name))
                     previous = result["screenshots"]
-                    shot = capture(udid, folder, name, previous[-1] if previous else None)
+                    filename = name[3:] if REVIEW else name
+                    if REVIEW and (filename not in result.get("quotes",{}) or row["page"]!="confirm"):
+                        raise RuntimeError("No verified confirmation screen")
+                    if not REVIEW and (not previous or previous[-1]["name"] in ("en-result","en-repaired")):
+                        if not previous and name!="cold-new":
+                            raise RuntimeError("First image must precede input")
+                        if previous and previous[-1]["name"]=="en-repaired" and name!="cold-existing":
+                            raise RuntimeError("Missing existing-save cold image")
+                    shot = capture(udid, folder, filename, previous[-1] if previous else None)
                     if (shot["width"], shot["height"]) != result["nativeSize"]:
                         raise RuntimeError(f"Unexpected native dimensions: {shot}")
                     previous.append(shot)
@@ -203,6 +242,8 @@ def drive(udid, folder, result):
                     probes = [p["name"] for p in result["networkProbes"]]
                     if probes != ["play", "before_stop", "resume", "after_reopen"]:
                         raise RuntimeError("Incomplete offline checks")
+                    if STORE and result.get("undoBalances") != [2,1,0]:
+                        raise RuntimeError("Missing three paid rollbacks")
                     if STORE and result.get("browserReturns") != LINKS:
                         raise RuntimeError("Missing browser round trip")
                     if STORE and result.get("storageTests") != ["tr", "en"]:
@@ -217,7 +258,8 @@ def drive(udid, folder, result):
         result["eventsRead"] = cursor
         print(result["model"], "scenario stopped:", str(exc), flush=True)
         try:
-            sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=90, check=False)
+            if not REVIEW:
+                sim("io", udid, "screenshot", str(folder / "failure.png"), timeout=90, check=False)
         except (OSError, subprocess.SubprocessError):
             pass
         raise
@@ -321,6 +363,7 @@ def main():
     app, out = (Path(s).resolve() for s in sys.argv[1:])
     out.mkdir(parents=True, exist_ok=True)
     report = {"bundleId": BUNDLE, "devices": [], "passed": False,
+              "source":os.environ["GITHUB_SHA"],"build":10,
               "networkIsolation": "not_verified", "input": "Godot synthetic viewport touch"}
     for folder, models, size in DEVICES:
         result = {"model": models[0], "folder": folder, "nativeSize": size,
@@ -331,6 +374,10 @@ def main():
                 info = plistlib.load(f)
             if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "10":
                 raise RuntimeError("Unexpected simulator app")
+            if info.get("DLTestAdsEnabled") or not info.get("DLDemoMode") or info.get("DLAdsEnabled"):
+                raise RuntimeError("Simulator ad isolation failed")
+            if (app/"DLProducts.storekit").exists()!=REVIEW:
+                raise RuntimeError("Wrong test bundle")
             run_device(models, app, out, result)
             result["passed"] = True
         except Exception as exc:
@@ -342,7 +389,7 @@ def main():
                 d.get("outboundBlocked") == {"play": True, "resume": True} for d in report["devices"]):
             report["networkIsolation"] = "godot_tcp_udp_dns_denied"
         if FAST and report["passed"]:
-            report["networkIsolation"] = "store_and_ads_offline_only"
+            report["networkIsolation"] = "local_storekit_ads_disabled" if REVIEW else "store_and_ads_offline_only"
         (out / "simulator.json").write_text(json.dumps(report, indent=2) + "\n")
     return 0 if report["passed"] else 1
 

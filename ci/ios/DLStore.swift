@@ -1,6 +1,9 @@
 import Foundation
 import StoreKit
 import Network
+#if DL_REVIEW && targetEnvironment(simulator)
+import StoreKitTest
+#endif
 
 /// StoreKit is the authority. Never synthesize a purchase from product IDs,
 /// cached prices, an ad callback or a client-supplied transaction identifier.
@@ -18,6 +21,9 @@ import Network
     private var connected = false
     private var lastLookup: Date?
     private var listener: Task<Void, Never>?
+    #if DL_REVIEW && targetEnvironment(simulator)
+    private var reviewSession: SKTestSession?
+    #endif
 
     @objc(start:reply:)
     func start(_ keys: [String], reply: @escaping (NSDictionary) -> Void) {
@@ -26,8 +32,28 @@ import Network
         enabled = Bundle.main.object(forInfoDictionaryKey: "DLVerifiedCatalog") as? Bool == true
         catalog = Set(keys.map { prefix + $0 })
         #if targetEnvironment(simulator)
-        // The harness proves gameplay when the storefront is offline. Its Godot
-        // engine also denies TCP/UDP/DNS. Never contact Apple in this run.
+        #if DL_REVIEW
+        // Built only for the separate simulator target. Keep the Xcode test
+        // session alive while the *normal* query and price formatting run.
+        guard ProcessInfo.processInfo.environment["DL_PRICE_REVIEW"] == "1",
+              ProcessInfo.processInfo.environment["DONER_QA"] == nil,
+              let file = Bundle.main.url(forResource:"DLProducts", withExtension:"storekit"),
+              let session = try? SKTestSession(contentsOf: file) else {
+            NSLog("DL_REVIEW session unavailable")
+            return
+        }
+        reviewSession = session
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.storefront = "TUR"
+        session.locale = Locale(identifier: "tr_TR")
+        guard session.storefront == "TUR" else { NSLog("DL_REVIEW storefront unavailable"); return }
+        connected = true
+        reply(["event":"online","value":true])
+        Task { await query() }
+        return
+        #endif
+        // Never contact the storefront in the offline scenario.
         if ProcessInfo.processInfo.environment["DONER_QA"] != nil {
             reply(["event":"online","value":false])
             return
@@ -73,6 +99,14 @@ import Network
             for product in list where allowed(product.id, product.type) && !product.displayPrice.isEmpty {
                 products[String(product.id.dropFirst(prefix.count))] = product
             }
+            #if DL_REVIEW && targetEnvironment(simulator)
+            guard list.count == 8, products.count == 8,
+                  list.allSatisfy({ $0.priceFormatStyle.currencyCode == "TRY" }) else {
+                NSLog("DL_REVIEW StoreKit returned %d products", list.count)
+                return
+            }
+            NSLog("DL_REVIEW validated eight StoreKit products in TRY")
+            #endif
             reply?(["event":"prices", "prices":products.mapValues { $0.displayPrice }])
         } catch {
             products.removeAll()
@@ -119,6 +153,11 @@ import Network
 
     @objc(handle:)
     func handle(_ row: NSDictionary) {
+        #if targetEnvironment(simulator)
+        // No transactions, sync, refresh or finishes in the review harness.
+        if ProcessInfo.processInfo.environment["DL_PRICE_REVIEW"] != nil ||
+           ProcessInfo.processInfo.environment["DONER_QA"] != nil { return }
+        #endif
         let sku = row["sku"] as? String ?? ""
         switch row["op"] as? String {
         case "refresh":

@@ -215,6 +215,7 @@ def inspect(app, work):
     binary = (app/info["CFBundleExecutable"]).read_bytes()
     for symbol in (b'DLStore',b'DLBridge',b'GADMobileAds',b'UMPConsentInformation',b'StoreKit',b'DL9_EVENT'):
         require(symbol in binary, 'missing native component')
+    require(b"StoreKitTest.framework" not in binary and b"DL_PRICE_REVIEW" not in binary, "test code in distribution")
     frameworks = [f.name for f in app.rglob("*.framework")]
     require(not frameworks, "unexpected embedded plugin framework")
     packs = list(app.rglob("*.pck"))

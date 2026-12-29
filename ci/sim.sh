@@ -13,13 +13,30 @@ if [[ "${FAST_INTEL:-false}" == true ]]; then
 else
   bash ci/sim_engine.sh
 fi
+extra=()
+if [[ "${REVIEW_SESSION:-false}" == true ]]; then
+  dev="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer/Library/Frameworks"
+  testkit="$dev/StoreKitTest.framework"
+  test -f "$testkit/StoreKitTest"
+  extra=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DL_REVIEW'
+         "OTHER_SWIFT_FLAGS=\$(inherited) -F$dev"
+         'LD_RUNPATH_SEARCH_PATHS=$(inherited) @executable_path/Frameworks')
+fi
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$WORK/sim-data" CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
-  PROVISIONING_PROFILE_SPECIFIER="" ARCHS="$arch" build > "$OUT/sim-build.log" 2>&1 || { tail -45 "$OUT/sim-build.log"; exit 1; }
+  PROVISIONING_PROFILE_SPECIFIER="" ARCHS="$arch" ${extra[@]+"${extra[@]}"} build > "$OUT/sim-build.log" 2>&1 || { tail -45 "$OUT/sim-build.log"; exit 1; }
 app="$WORK/sim-data/Build/Products/Release-iphonesimulator/DonerLiman.app"
+if [[ "${REVIEW_SESSION:-false}" == true ]]; then
+  mkdir -p "$app/Frameworks"
+  ditto "$testkit" "$app/Frameworks/StoreKitTest.framework"
+  cp ci/ios/DLProducts.storekit "$app/DLProducts.storekit"
+  xcrun otool -L "$app/DonerLiman" > "$OUT/test-frameworks.txt"
+  grep -q 'StoreKitTest.framework' "$OUT/test-frameworks.txt"
+fi
 xcrun lipo "$app/DonerLiman" -verify_arch "$arch"
 xcrun vtool -show-build "$app/DonerLiman" > "$OUT/sim-platform.txt"
 grep -q IOSSIMULATOR "$OUT/sim-platform.txt"
+if [[ "${REVIEW_SESSION:-false}" == true ]]; then exit 0; fi
 ditto -c -k --keepParent "$app" "$OUT/DonerLiman-Simulator.zip"
 shasum -a 256 "$OUT/DonerLiman-Simulator.zip" | cut -d " " -f1 > "$OUT/simulator.sha256"

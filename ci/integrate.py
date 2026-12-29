@@ -4,6 +4,7 @@ Only an explicit device release may use an external publisher file.
 """
 import hashlib
 import io
+import os
 import json
 from pathlib import Path
 import plistlib
@@ -76,6 +77,10 @@ def install(base, meta, out, archive=None):
                   'MessageUI MobileCoreServices Network QuartzCore SafariServices Security StoreKit '
                   'SystemConfiguration UIKit WebKit').split()
     flags = '-ObjC -lsqlite3 -lz -lc++ -F$(PROJECT_DIR)/SDK ' + ' '.join('-framework '+f for f in frameworks)
+    if os.getenv("REVIEW_SESSION")=="true":
+        if not sim:
+            raise ValueError("Review harness is simulator-only")
+        flags += " -F$(PLATFORM_DIR)/Developer/Library/Frameworks -framework StoreKitTest"
     project, count = re.subn(r'OTHER_LDFLAGS = "([^"]*)";',lambda m:'OTHER_LDFLAGS = "' + m[1] + ' ' + flags + '";',project)
     assert count >= 2
     project = project.replace('"FRAMEWORK_SEARCH_PATHS[arch=*]" = (','"FRAMEWORK_SEARCH_PATHS[arch=*]" = (\n\t\t\t\t\t"$(PROJECT_DIR)/SDK",')
