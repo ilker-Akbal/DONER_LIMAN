@@ -197,7 +197,7 @@ def privacy(app):
 def inspect(app, work):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "1.0.0"
-            and info["CFBundleVersion"] == "11", "bundle ID or version")
+            and info["CFBundleVersion"] == "12", "bundle ID or version")
     require(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"] and sorted(info["UIDeviceFamily"]) == [1, 2],
             "expected iPhone/iPad device app")
     for suffix in ("", "~ipad"):
@@ -220,7 +220,7 @@ def inspect(app, work):
     require(not frameworks, "unexpected embedded plugin framework")
     packs = list(app.rglob("*.pck"))
     require(len(packs) == 1, "expected one game pack")
-    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 11, "sdk": info["DTSDKName"],
+    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 12, "sdk": info["DTSDKName"],
             "xcode": info["DTXcodeBuild"], "device_families": [1, 2], "orientation": "portrait",
             "app_icon": info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"],
             "storekit":2,"adChannel":channel,"demoUnitsOnly":channel!="production","ump":True,

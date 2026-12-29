@@ -232,7 +232,7 @@ jobs:
           fetch-depth: 0
       - name: Verify simulator evidence and unchanged game and native source
         if: inputs.simulator_evidence != ''
-        run: python3 ci/evidence11.py
+        run: python3 ci/evidence12.py
         env:
           GH_TOKEN: ${{ github.token }}
           SIM_EVIDENCE: ${{ inputs.simulator_evidence }}
@@ -302,7 +302,7 @@ jobs:
             results/ipa.json
             results/archive-privacy.json
             results/consent-test.json
-            results/build11-proof.json
+            results/build12-proof.json
             results/identity.json
             results/project-device.json
             results/sdk-device.json
