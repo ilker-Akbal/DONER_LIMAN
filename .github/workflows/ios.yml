@@ -181,6 +181,9 @@ jobs:
           print(next(available[v] for v in ("18.5","18.6") if v in available))')
           bash ci/prepare.sh sim
           bash ci/sim.sh
+          support="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer"
+          export SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$support/Library/Frameworks:$support/Library/PrivateFrameworks"
+          export SIMCTL_CHILD_DYLD_LIBRARY_PATH="$support/usr/lib:$support/usr/lib/swift"
           python3 ci/simulator.py "$WORK/sim-data/Build/Products/Release-iphonesimulator/DonerLiman.app" "$OUT"
       - name: Store only the purchase review images and test evidence
         if: always() && inputs.simulator_only

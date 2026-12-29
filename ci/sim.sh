@@ -31,7 +31,7 @@ if [[ "${REVIEW_SESSION:-false}" == true ]]; then
   extra=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DL_REVIEW'
          'ENABLE_TESTING_SEARCH_PATHS=YES'
          "FRAMEWORK_SEARCH_PATHS=\$(inherited) $dev $platform"
-         'LD_RUNPATH_SEARCH_PATHS=$(inherited) @executable_path/Frameworks /Developer/Library/Frameworks')
+         "LD_RUNPATH_SEARCH_PATHS=\$(inherited) @executable_path/Frameworks /Developer/Library/Frameworks $platform $platform/../PrivateFrameworks $platform/../../usr/lib")
 fi
 xcodebuild -project "$WORK/sim/DonerLiman.xcodeproj" -scheme DonerLiman \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -43,8 +43,22 @@ if [[ "${REVIEW_SESSION:-false}" == true ]]; then
   if [[ -n "$testkit" ]]; then
     ditto "$testkit" "$app/Frameworks/StoreKitTest.framework"
   fi
+  # StoreKitTest from the iOS 18 runtime links @rpath/XCTest. simctl launch
+  # lacks the framework paths injected by xcodebuild test. Keep the runtime
+  # dependencies in this disposable simulator only, never the uploaded ZIP.
+  support="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer"
+  for part in "$support"/Library/{Frameworks,PrivateFrameworks}/XC*.framework \
+              "$support"/Library/{Frameworks,PrivateFrameworks}/Testing.framework \
+              "$support"/usr/lib/libXCTest*.dylib; do
+    [[ -e "$part" ]] || continue
+    ditto "$part" "$app/Frameworks/$(basename "$part")"
+  done
+  test -f "$app/Frameworks/XCTest.framework/XCTest" || { echo 'Missing iOS XCTest runtime'; exit 1; }
+  xcrun lipo "$app/Frameworks/XCTest.framework/XCTest" -verify_arch "$arch"
   cp ci/ios/DLProducts.storekit "$app/DLProducts.storekit"
   xcrun otool -L "$app/DonerLiman" > "$OUT/test-frameworks.txt"
+  xcrun otool -L "$app/Frameworks/XCTest.framework/XCTest" >> "$OUT/test-frameworks.txt"
+  ls -1 "$app/Frameworks" >> "$OUT/test-frameworks.txt"
   grep 'StoreKitTest.framework' "$OUT/test-frameworks.txt" || { echo 'Review target did not link StoreKitTest'; exit 1; }
 fi
 xcrun lipo "$app/DonerLiman" -verify_arch "$arch"
