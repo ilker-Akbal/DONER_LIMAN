@@ -7,7 +7,7 @@ let package = Package(
     platforms: [.iOS(.v15), .macOS(.v14)],
     products: [.library(name: "DLCatalog", targets: ["DLCatalog"])],
     targets: [
-        .target(name: "DLCatalog", path: ".", exclude: ["PriceTests", "DLBridge.m", "DLProducts.storekit"], sources: ["DLStore.swift"]),
+        .target(name: "DLCatalog", path: ".", exclude: ["PriceTests", "DLBridge.m", "DLRewardSchedule.h", "DLProducts.storekit"], sources: ["DLStore.swift"]),
         .testTarget(name: "PriceTests", dependencies: ["DLCatalog"], path: ".",
                     exclude: ["DLStore.swift", "DLBridge.m"], sources: ["PriceTests"],
                     resources: [.copy("DLProducts.storekit")])

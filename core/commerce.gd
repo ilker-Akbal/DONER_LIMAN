@@ -75,9 +75,24 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		_foreground = false
 	elif what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		var was_away := not _foreground
 		_foreground = true
 		if profile and not _owed.is_empty():
 			retry.call_deferred()
+		elif was_away and native:
+			sync_rewards()
+			changed.emit()
+
+
+func sync_rewards() -> void:
+	# Ask for the current state without restarting StoreKit, forcing a new
+	# consent form, or skipping the native retry delay.
+	if not native or not online or not _foreground or not active.is_empty():
+		return
+	for row in _queue:
+		if row.op=="rewardSync":
+			return
+	_send("rewardSync")
 
 
 func automatic() -> bool:
@@ -198,7 +213,10 @@ func receive(row: Dictionary) -> void:
 		"banner":
 			banner_ratio = clampf(row.ratio,0,.3) if automatic() else 0.0
 		"state":
-			states[kind] = row.value
+			var placements: Array = row.get("placements",[kind])
+			for item in placements:
+				if item==kind or E.REWARDS.has(item) or item=="rescue":
+					states[item] = row.value
 		"purchase":
 			if buying==sku:
 				buying = ""

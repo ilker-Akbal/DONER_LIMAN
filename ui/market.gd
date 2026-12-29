@@ -135,6 +135,8 @@ func boost(which: String) -> void:
 
 func _select(index: int,page:=0) -> void:
 	tab = index
+	if tab==6:
+		shop.sync_rewards()
 	spread = page
 	preview = ""
 	shop.notice = ""
@@ -330,7 +332,7 @@ func ad_text(id: String) -> String:
 		return t("AD_OFFLINE")
 	if shop.ready_for(id):
 		return t("VIEW_AD")
-	return t({"loading":"AD_BUSY","showing":"AD_PLAY","ready":"AD_PAUSE"}.get(shop.states.get(id,""),"AD_UNREADY"))
+	return t({"loading":"AD_BUSY","retrying":"AD_RETRY","showing":"AD_PLAY","ready":"AD_PAUSE"}.get(shop.states.get(id,""),"AD_UNREADY"))
 
 
 func _owned(which: String) -> String:

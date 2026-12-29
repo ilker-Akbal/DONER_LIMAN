@@ -35,32 +35,39 @@ def insert(project, name, kind, section):
     return project[:pos] + '\n\t\t\t\t' + bid + ',' + project[pos:]
 
 
+def extract_sdk(base, framework, selection, archive=None):
+    dist, digest = SDKS[framework]
+    url = f'https://dl.google.com/googleadmobadssdk/{digest[:16]}/{dist}.zip'
+    data = (archive[framework].read_bytes() if archive else urllib.request.urlopen(url,timeout=120).read())
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('Unexpected SDK digest')
+    prefix = f'{framework}.xcframework/{selection}/'
+    with zipfile.ZipFile(io.BytesIO(data)) as pack:
+        for member in pack.namelist():
+            if not member.startswith(prefix) or member.endswith('/'):
+                continue
+            target = (base/'SDK'/member[len(prefix):]).resolve()
+            assert (base/'SDK').resolve() in target.parents
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(pack.read(member))
+    sdk = base/'SDK'/(framework+'.framework')
+    assert (sdk/framework).is_file()
+    return sdk
+
+
 def install(base, meta, out, archive=None):
     profile = export_profile(base.name)
     sim = base.name == 'sim'
     selection = 'ios-arm64_x86_64-simulator' if sim else 'ios-arm64'
     path = base/'DonerLiman.xcodeproj/project.pbxproj'
     project = path.read_text()
+    shutil.copyfile(ROOT/'DLRewardSchedule.h', base/'DLRewardSchedule.h')
     for name, kind in [('DLStore.swift','sourcecode.swift'), ('DLBridge.m','sourcecode.c.objc')]:
         shutil.copyfile(ROOT/name, base/name)
         project = insert(project,name,kind,'Sources')
     summary = {}
     for framework,(dist,digest) in SDKS.items():
-        url = f'https://dl.google.com/googleadmobadssdk/{digest[:16]}/{dist}.zip'
-        data = (archive[framework].read_bytes() if archive else urllib.request.urlopen(url,timeout=120).read())
-        if hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError('Unexpected SDK digest')
-        prefix = f'{framework}.xcframework/{selection}/'
-        with zipfile.ZipFile(io.BytesIO(data)) as pack:
-            for member in pack.namelist():
-                if not member.startswith(prefix) or member.endswith('/'):
-                    continue
-                target = (base/'SDK'/member[len(prefix):]).resolve()
-                assert (base/'SDK').resolve() in target.parents
-                target.parent.mkdir(parents=True,exist_ok=True)
-                target.write_bytes(pack.read(member))
-        sdk = base/'SDK'/(framework+'.framework')
-        assert (sdk/framework).is_file()
+        sdk = extract_sdk(base, framework, selection, archive)
         # Both products are static. Preserve each original privacy manifest
         # as a separate vendor resource bundle, never replace the app's.
         bundle = base/(framework+'Privacy.bundle')

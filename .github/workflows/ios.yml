@@ -232,12 +232,17 @@ jobs:
           fetch-depth: 0
       - name: Verify simulator evidence and unchanged game and native source
         if: inputs.simulator_evidence != ''
-        run: python3 ci/evidence10.py
+        run: python3 ci/evidence11.py
         env:
           GH_TOKEN: ${{ github.token }}
           SIM_EVIDENCE: ${{ inputs.simulator_evidence }}
       - name: Check native consent decisions without SDK traffic
         run: python3 ci/test_consent.py
+      - name: Test interrupted rewarded loads, retries and placement sharing
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror ci/test_reward_schedule.c -o "$RUNNER_TEMP/dl-reward"
+          "$RUNNER_TEMP/dl-reward"
+          python3 ci/test_rewarded.py
       - name: Verify ad profile separation
         run: python3 ci/test_ad_settings.py
       - name: Set up the requested App Store profile outside the checkout
@@ -297,7 +302,7 @@ jobs:
             results/ipa.json
             results/archive-privacy.json
             results/consent-test.json
-            results/build10-proof.json
+            results/build11-proof.json
             results/identity.json
             results/project-device.json
             results/sdk-device.json

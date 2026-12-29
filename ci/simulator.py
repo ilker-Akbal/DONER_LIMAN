@@ -363,7 +363,7 @@ def main():
     app, out = (Path(s).resolve() for s in sys.argv[1:])
     out.mkdir(parents=True, exist_ok=True)
     report = {"bundleId": BUNDLE, "devices": [], "passed": False,
-              "source":os.environ["GITHUB_SHA"],"build":10,
+              "source":os.environ["GITHUB_SHA"],"build":11,
               "networkIsolation": "not_verified", "input": "Godot synthetic viewport touch"}
     for folder, models, size in DEVICES:
         result = {"model": models[0], "folder": folder, "nativeSize": size,
@@ -372,7 +372,7 @@ def main():
         try:
             with (app / "Info.plist").open("rb") as f:
                 info = plistlib.load(f)
-            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "10":
+            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "11":
                 raise RuntimeError("Unexpected simulator app")
             if info.get("DLTestAdsEnabled") or not info.get("DLDemoMode") or info.get("DLAdsEnabled"):
                 raise RuntimeError("Simulator ad isolation failed")

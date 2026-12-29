@@ -3,6 +3,19 @@
 #include <string.h>
 #import <GoogleMobileAds/GoogleMobileAds.h>
 #import <UserMessagingPlatform/UserMessagingPlatform.h>
+#include "DLRewardSchedule.h"
+
+// One ad can be offered in several places but it can be presented only once.
+// In TestFlight the five choices all point at the same Google sample unit.
+@interface DLRewardSlot : NSObject {
+@public
+    DLRewardSchedule schedule;
+}
+@property (nonatomic, strong) GADRewardedAd *ad;
+@property (nonatomic, copy) NSArray<NSString *> *kinds;
+@end
+@implementation DLRewardSlot
+@end
 
 // Explicit Objective-C selectors on the main-actor Swift storefront.
 @interface DLStore : NSObject
@@ -11,6 +24,8 @@
 @end
 
 @interface DLBridge : NSObject <GADBannerViewDelegate, GADFullScreenContentDelegate>
+- (void)checkRewards:(BOOL)resync;
+- (void)loadTransition;
 @end
 
 @implementation DLBridge {
@@ -21,6 +36,8 @@
     NSMutableDictionary<NSString *, NSDate *> *_loaded;
     NSMutableDictionary<NSString *, NSDate *> *_attempt;
     NSMutableSet<NSString *> *_loading;
+    NSMutableDictionary<NSString *, DLRewardSlot *> *_rewardSlots;
+    NSTimeInterval _nextRewardCheck, _retryConsentAt;
     NSDictionary *_units;
     GADBannerView *_banner;
     id _presented;
@@ -65,9 +82,16 @@ __attribute__((constructor)) static void installLimanBridge(void) {
 }
 
 - (void)tick:(NSTimer *)timer {
+    if (_retryConsentAt && NSDate.timeIntervalSinceReferenceDate >= _retryConsentAt) {
+        _retryConsentAt = 0;
+        if (_online && !_allowed && !_consenting) _needsConsent = YES;
+    }
     if (_needsConsent && _online && !_inStore && !_presented && !_consenting &&
         self.root && !self.root.presentedViewController) {
         [self consent:NO];
+    }
+    if (_nextRewardCheck && NSDate.timeIntervalSinceReferenceDate >= _nextRewardCheck) {
+        [self checkRewards:NO];
     }
     const char *raw = getenv("DL9_COMMAND");
     if (raw) {
@@ -156,6 +180,8 @@ __attribute__((constructor)) static void installLimanBridge(void) {
         }
     } else if ([op isEqual:@"show"]) {
         [self show:row];
+    } else if ([op isEqual:@"rewardSync"]) {
+        [self checkRewards:YES];
     } else if ([op isEqual:@"options"]) {
         [self consent:YES];
     } else {
@@ -178,6 +204,8 @@ __attribute__((constructor)) static void installLimanBridge(void) {
 - (void)invalidate {
     _generation++;
     _allowed = NO;
+    _nextRewardCheck = _retryConsentAt = 0;
+    _rewardSlots = nil;
     [self clearAutomatic];
     [_ads removeAllObjects];
     [_loading removeAllObjects];
@@ -228,7 +256,11 @@ __attribute__((constructor)) static void installLimanBridge(void) {
             if (error || generation != self->_generation || !self.root ||
                 self.root.presentedViewController || self->_presented || self->_inStore) {
                 self->_consenting = NO;
-                self->_needsConsent = !error && self->_online;
+                self->_needsConsent = self->_online && (!error || generation != self->_generation);
+                // Retry a transient update failure only. Never replay a choice or
+                // reopen a dismissed privacy form on the retry timer.
+                if (error && self->_online && generation == self->_generation)
+                    self->_retryConsentAt = NSDate.timeIntervalSinceReferenceDate + 60;
                 return;
             }
             [UMPConsentForm loadAndPresentIfRequiredFromViewController:self.root completionHandler:finished];
@@ -266,7 +298,7 @@ __attribute__((constructor)) static void installLimanBridge(void) {
 - (void)loadAutomatic {
     if (!_automatic || !self.permitted) return;
     if (!self.root) { [self retryPreload]; return; }
-    [self load:@"transition"];
+    [self loadTransition];
     if (_banner || [self throttled:@"banner"]) return;
     CGFloat width = floor(self.root.view.safeAreaLayoutGuide.layoutFrame.size.width);
     if (width<320) { [self retryPreload]; return; }
@@ -295,62 +327,138 @@ __attribute__((constructor)) static void installLimanBridge(void) {
 
 - (void)preload {
     [self loadAutomatic];
-    for (NSString *kind in @[@"gems",@"gold",@"undo",@"compass",@"rescue"]) [self load:kind];
+    [self checkRewards:NO];
 }
 
-- (void)load:(NSString *)kind {
-    BOOL transition = [kind isEqual:@"transition"];
-    if (!self.permitted || (transition && !_automatic) || [_loading containsObject:kind] ||
+- (void)loadTransition {
+    NSString *kind = @"transition";
+    if (!self.permitted || !_automatic || [_loading containsObject:kind] ||
         _ads[kind] || !_units[kind] || [self throttled:kind]) return;
     [_loading addObject:kind];
     [self state:kind value:@"loading"];
     NSUInteger generation = _generation;
-    void (^done)(id, NSError *) = ^(id ad, NSError *error) {
-        if (generation!=self->_generation) return;
-        [self->_loading removeObject:kind];
-        if (error || !ad || !self.permitted || (transition && !self->_automatic)) {
-            [self state:kind value:@"unavailable"];
-            if (self.permitted && (!transition || self->_automatic)) [self retryPreload];
-            return;
-        }
-        self->_ads[kind] = ad;
-        self->_loaded[kind] = NSDate.date;
-        [self state:kind value:@"ready"];
-    };
-    if (transition) {
-        [GADInterstitialAd loadWithAdUnitID:_units[kind] request:[GADRequest request]
-            completionHandler:^(GADInterstitialAd *ad, NSError *error) { done(ad,error); }];
-    } else {
-        [GADRewardedAd loadWithAdUnitID:_units[kind] request:[GADRequest request]
-            completionHandler:^(GADRewardedAd *ad, NSError *error) { done(ad,error); }];
+    [GADInterstitialAd loadWithAdUnitID:_units[kind] request:[GADRequest request]
+        completionHandler:^(GADInterstitialAd *ad, NSError *error) {
+            if (generation != self->_generation) return;
+            [self->_loading removeObject:kind];
+            if (error || !ad || !self.permitted || !self->_automatic) {
+                [self state:kind value:@"unavailable"];
+                if (self.permitted && self->_automatic) [self retryPreload];
+                return;
+            }
+            self->_ads[kind] = ad;
+            self->_loaded[kind] = NSDate.date;
+            [self state:kind value:@"ready"];
+        }];
+}
+
+// Keep scheduling and SDK callbacks on the main thread. A single bridge
+// event updates every button sharing a unit, including the rescue offer.
+- (NSTimeInterval)rewardNow {
+    return NSDate.timeIntervalSinceReferenceDate;
+}
+
+- (void)publishSlot:(DLRewardSlot *)slot {
+    NSString *state = @"loading";
+    if (slot->schedule.phase == DLRewardWaiting) state = @"retrying";
+    if (slot->schedule.phase == DLRewardReady) state = @"ready";
+    [self emit:@{@"event":@"state", @"kind":slot.kinds.firstObject,
+                 @"placements":slot.kinds, @"value":state}];
+}
+
+- (void)scheduleRewards {
+    _nextRewardCheck = 0;
+    for (DLRewardSlot *slot in _rewardSlots.allValues) {
+        NSTimeInterval due = slot->schedule.deadline;
+        if (due && (!_nextRewardCheck || due < _nextRewardCheck)) _nextRewardCheck = due;
     }
+}
+
+- (void)checkRewards:(BOOL)resync {
+    _nextRewardCheck = 0;
+    if (!self.permitted || _consenting) return;
+    NSTimeInterval now = [self rewardNow];
+    if (_inStore || _presented || !self.root || self.root.presentedViewController) {
+        _nextRewardCheck = now + 2;
+        return;
+    }
+    if (!_rewardSlots) {
+        _rewardSlots = [NSMutableDictionary dictionary];
+        for (NSString *kind in @[@"gems",@"gold",@"undo",@"compass",@"rescue"]) {
+            NSString *unit = _units[kind];
+            if (!unit.length) continue;
+            DLRewardSlot *slot = _rewardSlots[unit];
+            if (!slot) {
+                slot = [DLRewardSlot new];
+                slot.kinds = @[kind];
+                _rewardSlots[unit] = slot;
+            } else {
+                slot.kinds = [slot.kinds arrayByAddingObject:kind];
+            }
+        }
+    }
+    for (NSString *unit in _rewardSlots) {
+        DLRewardSlot *slot = _rewardSlots[unit];
+        DLRewardPhase previous = slot->schedule.phase;
+        if (!DLRewardBegin(&slot->schedule, now)) {
+            if (resync || previous != slot->schedule.phase) [self publishSlot:slot];
+            continue;
+        }
+        slot.ad = nil;
+        [self publishSlot:slot];
+        unsigned ticket = slot->schedule.ticket;
+        [GADRewardedAd loadWithAdUnitID:unit request:[GADRequest request]
+            completionHandler:^(GADRewardedAd *ad, NSError *error) {
+                // Disconnect or a consent change replaces the entire pool.
+                // A timeout can also replace a request within the same pool.
+                if (self->_rewardSlots[unit] != slot) return;
+                if (!DLRewardFinish(&slot->schedule, ticket, [self rewardNow],
+                                    !error && ad && self.permitted)) return;
+                if (slot->schedule.phase == DLRewardReady) slot.ad = ad;
+                if (error && [NSBundle.mainBundle.infoDictionary[@"DLDemoMode"] boolValue])
+                    NSLog(@"DL reward load error %ld, retry in %.0fs", (long)error.code,
+                          slot->schedule.deadline - slot->schedule.since);
+                [self publishSlot:slot];
+                [self scheduleRewards];
+            }];
+    }
+    [self scheduleRewards];
 }
 
 - (void)show:(NSDictionary *)row {
     NSString *kind = row[@"kind"];
-    id ad = _ads[kind];
     BOOL transition = [kind isEqual:@"transition"];
+    NSString *unit = _units[kind];
+    DLRewardSlot *slot = transition || !unit ? nil : _rewardSlots[unit];
+    id ad = transition ? _ads[kind] : slot.ad;
     if (!ad || _presented || _inStore || !self.permitted || !self.root ||
-        self.root.presentedViewController || (transition && !_automatic) ||
-        [_loaded[kind] timeIntervalSinceNow]<-3300) {
+        self.root.presentedViewController ||
+        (transition ? (!_automatic || [_loaded[kind] timeIntervalSinceNow] < -3300)
+                    : !DLRewardTake(&slot->schedule, [self rewardNow]))) {
         [self emit:@{@"event":@"failed",@"id":row[@"id"],@"kind":kind}];
-        [_ads removeObjectForKey:kind];
         [self state:kind value:@"unavailable"];
-        [self load:kind];
+        if (transition) {
+            [_ads removeObjectForKey:kind];
+            [self loadTransition];
+        } else {
+            [self checkRewards:YES];
+        }
         return;
     }
     _placement = row;
     _presented = ad;
-    [_ads removeObjectForKey:kind];
     if (transition) {
+        [_ads removeObjectForKey:kind];
         GADInterstitialAd *screen = ad;
         screen.fullScreenContentDelegate = self;
         [screen presentFromRootViewController:self.root];
     } else {
+        slot.ad = nil;
+        [self scheduleRewards];
         GADRewardedAd *reward = ad;
         reward.fullScreenContentDelegate = self;
         [reward presentFromRootViewController:self.root userDidEarnRewardHandler:^{
-            // Capture the original command even if dismissal happens first.
+            // Capture the actual selection, not the first alias of a shared unit.
             [self emit:@{@"event":@"earned",@"id":row[@"id"],@"kind":kind}];
         }];
     }
@@ -367,9 +475,20 @@ __attribute__((constructor)) static void installLimanBridge(void) {
     [self emit:@{@"event":event,@"id":_placement[@"id"],@"kind":kind}];
     _presented = nil;
     _placement = nil;
-    if ([event isEqual:@"closed"]) [_attempt removeObjectForKey:kind];
-    else [self state:kind value:@"unavailable"];
-    [self load:kind];
+    if ([kind isEqual:@"transition"]) {
+        if ([event isEqual:@"closed"]) [_attempt removeObjectForKey:kind];
+        else [self state:kind value:@"unavailable"];
+        [self loadTransition];
+    } else {
+        DLRewardSlot *slot = _rewardSlots[_units[kind]];
+        if (slot) {
+            if ([event isEqual:@"failed"]) DLRewardFailed(&slot->schedule, [self rewardNow]);
+            [self publishSlot:slot];
+        }
+        // Presentation may still be dismissing. The bridge tick retries when
+        // the root controller is clear. A consumed ad is never reused.
+        [self checkRewards:NO];
+    }
 }
 
 - (void)adDidDismissFullScreenContent:(id<GADFullScreenPresentingAd>)ad {

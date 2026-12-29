@@ -95,7 +95,8 @@ static BOOL lastRequired;
     NSUInteger _generation;
     id _presented;
     NSDictionary *_units;
-    NSMutableDictionary *_ads, *_loaded;
+    NSMutableDictionary *_ads, *_loaded, *_rewardSlots;
+    NSTimeInterval _nextRewardCheck, _retryConsentAt;
     NSMutableSet *_loading;
 }
 @property (nonatomic, strong) FakeView *root;
@@ -165,7 +166,7 @@ int main(void) {
         deferred=YES;
         [g consent:NO];
         pending([NSError errorWithDomain:@"OfflineTest" code:1 userInfo:nil]);
-        check(!g.permitted && !g->_consenting && loads==2,"error does not allow ads");
+        check(!g.permitted && !g->_consenting && loads==2 && g->_retryConsentAt > 0,"error does not allow ads");
     }
     return 0;
 }

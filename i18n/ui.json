@@ -819,6 +819,10 @@
     "tr": "Yükleniyor…",
     "en": "Loading…"
   },
+  "AD_RETRY": {
+    "tr": "Tekrar denenecek",
+    "en": "Retrying soon"
+  },
   "AD_UNREADY": {
     "tr": "Reklam yok",
     "en": "No ad available"
