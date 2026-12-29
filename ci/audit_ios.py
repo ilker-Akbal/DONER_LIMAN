@@ -197,7 +197,7 @@ def privacy(app):
 def inspect(app, work):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleShortVersionString"] == "1.0.0"
-            and info["CFBundleVersion"] == "9", "bundle ID or version")
+            and info["CFBundleVersion"] == "10", "bundle ID or version")
     require(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"] and sorted(info["UIDeviceFamily"]) == [1, 2],
             "expected iPhone/iPad device app")
     for suffix in ("", "~ipad"):
@@ -206,8 +206,8 @@ def inspect(app, work):
     require(not any("UsageDescription" in key for key in info), "unexpected permission prompt")
     require((app / "Assets.car").stat().st_size > 0 and
             info["CFBundleIcons"]["CFBundlePrimaryIcon"].get("CFBundleIconName"), "compiled app icon")
-    from integrate import UNITS
-    require(info.get('DLTestAdUnits')==UNITS and info.get('DLVerifiedCatalog') and info.get('DLTestAdsEnabled') and info.get('DLDemoMode'),"unverified catalog or ad configuration")
+    from ad_settings import verify_export
+    channel = verify_export(info, "device")
     require(info.get("GADDelayAppMeasurementInit") and len(info["SKAdNetworkItems"])>=50, "consent gate and SKAdNetwork")
     fallback = os.environ.get("FALLBACK_SDK")=="true"
     require(info["DTSDKName"]==("iphoneos26.5" if fallback else "iphoneos27.2") and
@@ -219,10 +219,11 @@ def inspect(app, work):
     require(not frameworks, "unexpected embedded plugin framework")
     packs = list(app.rglob("*.pck"))
     require(len(packs) == 1, "expected one game pack")
-    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 9, "sdk": info["DTSDKName"],
+    return {"bundle_id": BUNDLE, "version": "1.0.0", "build": 10, "sdk": info["DTSDKName"],
             "xcode": info["DTXcodeBuild"], "device_families": [1, 2], "orientation": "portrait",
             "app_icon": info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"],
-            "storekit":2,"demoUnitsOnly":True,"ump":True,"permission_descriptions": [], "embedded_frameworks": frameworks,
+            "storekit":2,"adChannel":channel,"demoUnitsOnly":channel!="production","ump":True,
+            "permission_descriptions": [], "embedded_frameworks": frameworks,
             "privacy": privacy(app), "pck": audit_pck(packs[0]), "signing": signatures(app, work)}
 
 

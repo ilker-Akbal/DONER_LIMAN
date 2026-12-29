@@ -82,6 +82,19 @@ func _press(id: String) -> void:
 	await _settle()
 
 
+func _undo_once() -> void:
+	if failed:
+		return
+	var before: int = game.progress.wallet.undo
+	await _press("Undo")
+	if not _check(game.screen=="game" and not game._lost and game.progress.wallet.undo==before-1,"one undo debit"):
+		return
+	var deadline := Time.get_ticks_msec()+4000
+	while game.board.returning() and Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	_check(not game.board.returning() and game.board.display_state==game.state,"cargo returned before next input")
+
+
 func _shot(tag: String, page: String) -> void:
 	if not _check(game.screen==page,"page "+tag):
 		return
@@ -248,7 +261,7 @@ func _tour(lang: String) -> void:
 	if lang=="tr":
 		await _move("R1","-C---C-D11")
 		await _shot("tr-orders","game")
-		await _press("Undo")
+		await _undo_once()
 	await _press("Back")
 	await _press("Page4")
 	await _press("Level70")
@@ -301,10 +314,13 @@ func _play() -> void:
 	await _press("Page1")
 	await _press("Level7")
 	await _move("T2","-A-B----C---")
-	if not _check(game._lesson.text in [game._t("DEAD"),game._t("DEAD_FULL")],"dead end explained"):
+	var deadline := Time.get_ticks_msec()+8000
+	while not game._lost and Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	if not _check(game._lost and game._solver.status=="impossible" and game._page.get_node("Lesson").text==game._t("STRANDED"),"dead end explained"):
 		return
 	await _shot("en-dead-end","game")
-	await _press("Undo")
+	await _undo_once()
 	_check(game.state=="-ACB--------" and game.moves==0,"undo dead end")
 	await _press("Back")
 	await _press("Page2")
@@ -315,10 +331,10 @@ func _play() -> void:
 	await _shot("en-orders","game")
 	await _background()
 	await _move("R1","-C------22")
-	await _press("Undo")
+	await _undo_once()
 	_check(game.state=="-C---C-D11" and game.moves==1,"undo orders")
 	await _press("Restart")
-	_check(game.state=="-C--CBDA00" and game.moves==0 and p.compasses()==2 and p.balance()==2,"free restart and undo")
+	_check(game.state=="-C--CBDA00" and game.moves==0 and p.compasses()==2 and p.balance()==2 and p.wallet.undo==0,"free restart after three paid undos")
 	await _move("R1","-C---C-D11")
 	await _move("R1","-C------22")
 	await _move("T1","-------C22")
@@ -350,7 +366,7 @@ func _resume() -> void:
 	await _press("Page2")
 	await _press("Level24")
 	await _card(true)
-	if not _check(p.ad_rewards.is_empty() and not game.services.owned(),"no synthetic grants"):
+	if not _check(p.wallet.undo==0 and p.wallet.rewards.is_empty() and p.wallet.transactions.is_empty() and p.ad_rewards.is_empty() and not game.services.owned(),"no synthetic grants"):
 		return
 	await _press("Back")
 	await _press("Back")
@@ -401,7 +417,7 @@ func _quick(phase: String) -> void:
 	var initial: String = game.state
 	for act in ["T1","R1","R0"]:
 		await _move(act,game.rules.apply(game.state,act).state)
-	await _press("Undo")
+	await _undo_once()
 	if not _check(game.moves==0 and game.state==initial and p.wallet.undo==2,"one transfer and trailing turns"):
 		return
 	await _shot("en-undo","game")

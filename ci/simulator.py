@@ -329,7 +329,7 @@ def main():
         try:
             with (app / "Info.plist").open("rb") as f:
                 info = plistlib.load(f)
-            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "9":
+            if info["CFBundleIdentifier"] != BUNDLE or info["CFBundleShortVersionString"] != "1.0.0" or info["CFBundleVersion"] != "10":
                 raise RuntimeError("Unexpected simulator app")
             run_device(models, app, out, result)
             result["passed"] = True
