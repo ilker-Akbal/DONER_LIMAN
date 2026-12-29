@@ -7,9 +7,10 @@ permissions:
 jobs:
   ios-rewarded:
     if: github.repository_id == '1495442212'
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 12
     env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       OUT: ${{ github.workspace }}/results
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -24,3 +25,20 @@ jobs:
           python3 ci/test_rewarded.py
       - name: Check iPhone and simulator headers with pinned Google SDKs
         run: python3 ci/check_bridge.py
+
+      - name: Replay the store recovery cases in the pinned Godot release
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable
+          curl -fsSL --retry 3 "$base"_macos.universal.zip -o "$RUNNER_TEMP/editor.zip"
+          echo "c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e  $RUNNER_TEMP/editor.zip" | shasum -a 256 -c
+          ditto -xk "$RUNNER_TEMP/editor.zip" "$RUNNER_TEMP"
+          editor="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot"
+          "$editor" --version | grep -F '4.7.2.stable.official.ed1daf0bf'
+          src="$RUNNER_TEMP/reward-test"
+          mkdir -p "$src/build/qa/7k"
+          git archive "$GITHUB_SHA" project.godot main.gd main.gd.uid main.tscn assets core i18n levels ui tests ci/ios/DLProducts.storekit | tar -xf - -C "$src"
+          "$editor" --headless --path "$src" --import
+          for suite in rewarded_recovery build9 ios_policy review_navigation; do
+            "$editor" --headless --path "$src" --script "tests/$suite.gd"
+          done
